@@ -17,7 +17,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 tz = ZoneInfo("Europe/Berlin")
 today = datetime.now(tz).date()
 today_str = today.isoformat()
-oldest_str = (today - timedelta(days=7)).isoformat()
+oldest_str = (today - timedelta(days=30)).isoformat()
+
+is_sunday = (today.weekday() == 6)
+is_first_of_month = (today.day == 1)
 
 # 2. 11:00-Uhr-Sicherheitsnetz: Doppel-Push verhindern
 event_name = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
@@ -40,7 +43,37 @@ dashboard_password = os.environ["DASHBOARD_PASSWORD"].strip()
 
 DASHBOARD_URL = "https://robert-bobby83.github.io/health-breefing/"
 
-# 4. Daten von Intervals.icu (Garmin) abrufen
+# 3b. Bestehende verschlüsselte Historie aus data.json laden (falls vorhanden)
+def load_existing_history(filepath, password):
+    if not os.path.exists(filepath):
+        return {}
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        if payload.get("encrypted"):
+            salt = base64.b64decode(payload["salt"])
+            iv = base64.b64decode(payload["iv"])
+            ct = base64.b64decode(payload["ciphertext"])
+            key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000, dklen=32)
+            plain = AESGCM(key).decrypt(iv, ct, None)
+            data = json.loads(plain.decode("utf-8"))
+        else:
+            data = payload
+
+        if "entries" in data and isinstance(data["entries"], dict):
+            return data["entries"]
+        # Migration vom alten Einzel-Tag-Format
+        if "date" in data:
+            parts = data["date"].split(".")
+            iso = f"{parts[2]}-{parts[1]}-{parts[0]}" if len(parts) == 3 else today_str
+            return {iso: {"daily": data}}
+    except Exception as e:
+        print(f"⚠️ Bestehende Historie konnte nicht geladen werden (starte frisch): {e}")
+    return {}
+
+history_entries = load_existing_history("data.json", dashboard_password)
+
+# 4. Daten von Intervals.icu (Garmin – letzte 30 Tage) abrufen
 url = f"https://intervals.icu/api/v1/athlete/{athlete_id}/wellness?oldest={oldest_str}&newest={today_str}"
 resp = requests.get(url, auth=("API_KEY", intervals_key), timeout=30)
 resp.raise_for_status()
@@ -79,7 +112,7 @@ if sleep_android_url:
         print(f"⚠️ Konnte Sleep as Android Daten nicht abrufen: {e}")
         sleep_android_data = {"hinweis": f"Abruf fehlgeschlagen: {e}"}
 
-# 4c. Waagen-Daten aus openScale abrufen
+# 4c. Waagen-Daten aus openScale abrufen (letzte 35 Messungen für 30-Tage-Trend)
 def format_ts(ts):
     if isinstance(ts, (int, float)):
         if ts > 1e11:
@@ -112,7 +145,7 @@ def parse_openscale_zip(zip_bytes):
             tkey = (tr["identity"] or tr["name"] or str(tr["id"])).upper()
             type_map[tr["id"]] = tkey
 
-        m_rows = cur.execute("SELECT id, timestamp FROM Measurement ORDER BY timestamp DESC LIMIT 20").fetchall()
+        m_rows = cur.execute("SELECT id, timestamp FROM Measurement ORDER BY timestamp DESC LIMIT 35").fetchall()
         results = []
         for mr in m_rows:
             item = {"datum": format_ts(mr["timestamp"])}
@@ -148,71 +181,9 @@ if sleep_android_url:
     except Exception as e:
         print(f"⚠️ Konnte openScale Daten nicht abrufen: {e}")
 
-# 5. Gemini für das strukturierte Dashboard-JSON aufrufen
+# 5. Gemini-Helfer mit Modell-Fallback + Auto-Retry
 with open("prompt.txt", "r", encoding="utf-8") as f:
     master_prompt = f.read()
-
-json_instructions = """
-WICHTIG: Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt (ohne Markdown-Codeblöcke, ohne Text davor oder danach) in exakt diesem Format:
-{
-  "date": "DD.MM.YYYY",
-  "hero": {
-    "score": 82,
-    "badge": "Solide Basis",
-    "title": "Sleep Score",
-    "summary": "Maximal 2 kurze, knackige Sätze zur heutigen Schlafqualität & Erholung."
-  },
-  "sleep": {
-    "duration": "7h 53m",
-    "time_range": "01:07 – 09:01 Uhr",
-    "rating": "3,8 / 5 ★",
-    "deep_sleep_pct": 20,
-    "deep_sleep_label": "20 % (~1h 33m)",
-    "interruptions": "2 kurze Wachphasen",
-    "interruptions_note": "Ruhiger Verlauf",
-    "snore": "38,5 Min.",
-    "snore_note": "16 Episoden erkannt",
-    "breathing_events": "13–14 / Min. • 3 Events",
-    "events_badge": "RDI 1.0/h • Unbedenklich"
-  },
-  "garmin": {
-    "status_pill": "Garmin • Live" oder "Warte auf Garmin-Sync",
-    "resting_hr": 54 oder null,
-    "hrv": 62 oder null,
-    "hrv_note": "Ausgeglichen" oder "Warte auf Sync",
-    "spo2": 97 oder null,
-    "sleep_score": 82 oder null,
-    "score_note": "Gute Erholung" oder "Warte auf Sync"
-  },
-  "body": {
-    "weight_trend": "↑ +0,7 kg",
-    "kfa_trend": "↑ +0,6 %",
-    "muscle_trend": "↓ -0,3 %",
-    "water_note": "Hydriert"
-  },
-  "coach": {
-    "summary": "Sehr kompakte Einordnung in maximal 2–3 kurzen Sätzen (Ziel: 75 kg bis April 2027, Fettabbau bei Muskelerhalt).",
-    "checklist": [
-      "Spätestens um 23:30 Uhr ins Bett (Ziel: 8h)",
-      "Konkreter Ernährungstipp (z.B. 180g Protein heute)",
-      "Konkreter Bewegungs-/Trainingstipp",
-      "Letzte Mahlzeit 3h vor dem Schlafen"
-    ]
-  }
-}
-
-REGEL FÜR hero.score:
-- Wenn in den Garmin-Daten ein aktueller "schlaf_score" (sleepScore) für heute vorhanden ist, nimm EXAKT diesen Wert für hero.score!
-- Wenn noch kein Garmin-Score vorhanden ist, berechne einen realistischen Sleep Score (0-100) aus den Sleep-as-Android-Daten (Dauer, Tiefschlaf %, Qualität, Einschlafzeit).
-"""
-
-full_prompt = (
-    f"{master_prompt}\n\n{json_instructions}\n\n"
-    f"Heutiges Datum: {today_str}\n\n"
-    f"--- GARMIN / INTERVALS.ICU ---\n{json.dumps(cleaned_days, ensure_ascii=False)}\n\n"
-    f"--- SLEEP AS ANDROID ---\n{json.dumps(sleep_android_data, ensure_ascii=False)}\n\n"
-    f"--- OPENSCALE WAAGE ---\n{json.dumps(openscale_data, ensure_ascii=False)}"
-)
 
 models_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}"
 m_resp = requests.get(models_url, timeout=30)
@@ -231,41 +202,138 @@ preferred_models = (
     + [m for m in text_models if "flash" not in m.lower()]
 )
 
-gemini_payload = {"contents": [{"parts": [{"text": full_prompt}]}]}
-raw_text = None
-last_error = None
-
-for model_name in preferred_models[:4]:
-    print(f"🤖 Versuche Gemini-Modell: {model_name}")
-    gemini_url = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={gemini_key}"
-    for attempt in range(1, 3):
-        try:
-            g_resp = requests.post(gemini_url, json=gemini_payload, timeout=45)
-            if g_resp.status_code in (429, 500, 502, 503, 504):
-                last_error = f"HTTP {g_resp.status_code}"
+def call_gemini_json(prompt_text):
+    payload = {"contents": [{"parts": [{"text": prompt_text}]}]}
+    last_error = None
+    for model_name in preferred_models[:4]:
+        print(f"🤖 Versuche Gemini-Modell: {model_name}")
+        gemini_url = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={gemini_key}"
+        for attempt in range(1, 3):
+            try:
+                g_resp = requests.post(gemini_url, json=payload, timeout=50)
+                if g_resp.status_code in (429, 500, 502, 503, 504):
+                    last_error = f"HTTP {g_resp.status_code}"
+                    time.sleep(5)
+                    continue
+                g_resp.raise_for_status()
+                raw = g_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                clean = re.sub(r"^```json\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE | re.MULTILINE)
+                return json.loads(clean)
+            except Exception as e:
+                last_error = e
                 time.sleep(5)
-                continue
-            g_resp.raise_for_status()
-            raw_text = g_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-            break
-        except requests.exceptions.RequestException as e:
-            last_error = e
-            time.sleep(5)
-    if raw_text:
-        break
-
-if not raw_text:
     raise RuntimeError(f"Alle Gemini-Modelle fehlgeschlagen: {last_error}")
 
-# JSON sauber extrahieren und mit AES-256-GCM verschlüsseln
-clean_json_str = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE | re.MULTILINE)
-dashboard_data = json.loads(clean_json_str)
-dashboard_data["openscale_history"] = openscale_data if isinstance(openscale_data, list) else []
+base_schema = """
+WICHTIG: Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt (ohne Markdown-Codeblöcke, ohne Text davor oder danach) in exakt diesem Format:
+{
+  "date": "DD.MM.YYYY",
+  "hero": {
+    "score": 82,
+    "badge": "Solide Basis",
+    "title": "Sleep Score",
+    "summary": "Maximal 2 kurze, knackige Sätze zur Qualität & Entwicklung."
+  },
+  "sleep": {
+    "duration": "7h 53m",
+    "time_range": "01:07 – 09:01 Uhr",
+    "rating": "3,8 / 5 ★",
+    "deep_sleep_pct": 20,
+    "deep_sleep_label": "20 % (~1h 33m)",
+    "interruptions": "2 kurze Wachphasen",
+    "interruptions_note": "Ruhiger Verlauf",
+    "snore": "38,5 Min.",
+    "snore_note": "16 Episoden erkannt",
+    "breathing_events": "13–14 / Min. • 3 Events",
+    "events_badge": "RDI 1.0/h • Unbedenklich"
+  },
+  "garmin": {
+    "status_pill": "Garmin • Live",
+    "resting_hr": 54,
+    "hrv": 62,
+    "hrv_note": "Ausgeglichen",
+    "spo2": 97,
+    "sleep_score": 82,
+    "score_note": "Gute Erholung"
+  },
+  "body": {
+    "weight_trend": "↑ +0,7 kg",
+    "kfa_trend": "↑ +0,6 %",
+    "muscle_trend": "↓ -0,3 %",
+    "water_note": "Hydriert"
+  },
+  "coach": {
+    "summary": "Sehr kompakte Einordnung in maximal 2–3 kurzen Sätzen (Ziel: 75 kg bis April 2027, Fettabbau bei Muskelerhalt).",
+    "checklist": [
+      "Konkreter Fokus 1",
+      "Konkreter Fokus 2",
+      "Konkreter Fokus 3",
+      "Konkreter Fokus 4"
+    ]
+  }
+}
+"""
+
+data_block = (
+    f"Heutiges Datum: {today_str}\n\n"
+    f"--- GARMIN / INTERVALS.ICU (letzte 30 Tage) ---\n{json.dumps(cleaned_days, ensure_ascii=False)}\n\n"
+    f"--- SLEEP AS ANDROID ---\n{json.dumps(sleep_android_data, ensure_ascii=False)}\n\n"
+    f"--- OPENSCALE WAAGE (letzte 35 Messungen) ---\n{json.dumps(openscale_data, ensure_ascii=False)}"
+)
+
+# 5a. Tagesbericht erstellen
+daily_prompt = (
+    f"{master_prompt}\n\n{base_schema}\n\n"
+    f"AUFGABE: Erstelle den TAGESBERICHT für heute ({today.strftime('%d.%m.%Y')}).\n"
+    f"REGEL FÜR hero.score: Wenn in Garmin für heute ein 'schlaf_score' vorhanden ist, nimm EXAKT diesen Wert; sonst berechne ihn realistisch (0-100) aus Sleep as Android.\n\n"
+    f"{data_block}"
+)
+daily_data = call_gemini_json(daily_prompt)
+daily_data["openscale_history"] = openscale_data if isinstance(openscale_data, list) else []
+
+today_entry = {"daily": daily_data}
+
+# 5b. Sonntags: Automatischer 7-Tage-Wochenbericht
+if is_sunday:
+    print("📊 Sonntag erkannt – erstelle 7-Tage-Wochenbericht...")
+    weekly_prompt = (
+        f"{master_prompt}\n\n{base_schema}\n\n"
+        f"AUFGABE: Erstelle den WOCHENBERICHT (Entwicklung der letzten 7 Tage bis {today.strftime('%d.%m.%Y')}) im EXAKT gleichen JSON-Format.\n"
+        f"- hero.title: 'Wochen-Score (7 Tage)', hero.badge: 'Wochen-Bilanz'\n"
+        f"- Alle Schlaf-, Garmin- und Körperwerte als 7-Tage-Durchschnitt bzw. Entwicklung im Vergleich zur Vorwoche (z.B. Ø 7h 35m, Ø 23:45 – 07:20 Uhr, Gewichts- & KFA-Delta der letzten 7 Tage).\n"
+        f"- coach.checklist: 4 konkrete Wochen-Ziele für die kommende Woche.\n\n"
+        f"{data_block}"
+    )
+    weekly_data = call_gemini_json(weekly_prompt)
+    weekly_data["openscale_history"] = openscale_data[:14] if isinstance(openscale_data, list) else []
+    today_entry["weekly"] = weekly_data
+
+# 5c. Am 1. des Monats: Automatischer 30-Tage-Monatsrückblick
+if is_first_of_month:
+    print("📆 Monatserster erkannt – erstelle 30-Tage-Monatsrückblick...")
+    monthly_prompt = (
+        f"{master_prompt}\n\n{base_schema}\n\n"
+        f"AUFGABE: Erstelle den MONATSRÜCKBLICK (Entwicklung der letzten 30 Tage bis {today.strftime('%d.%m.%Y')}) im EXAKT gleichen JSON-Format.\n"
+        f"- hero.title: 'Monats-Score (30 Tage)', hero.badge: 'Monats-Rückblick'\n"
+        f"- Alle Schlaf-, Garmin- und Körperwerte als 30-Tage-Durchschnitt bzw. Monats-Entwicklung (Gewichts-, KFA- & Muskel-Delta der letzten 30 Tage).\n"
+        f"- coach.checklist: 4 konkrete Monats-Meilensteine Richtung Ziel April 2027 (75 kg).\n\n"
+        f"{data_block}"
+    )
+    monthly_data = call_gemini_json(monthly_prompt)
+    monthly_data["openscale_history"] = openscale_data if isinstance(openscale_data, list) else []
+    today_entry["monthly"] = monthly_data
+
+# In Historie speichern & AES-256-GCM verschlüsseln
+history_entries[today_str] = today_entry
+full_store = {
+    "latest_date": today_str,
+    "entries": history_entries
+}
 
 salt = os.urandom(16)
 iv = os.urandom(12)
 key = hashlib.pbkdf2_hmac("sha256", dashboard_password.encode("utf-8"), salt, 100000, dklen=32)
-ciphertext = AESGCM(key).encrypt(iv, json.dumps(dashboard_data, ensure_ascii=False).encode("utf-8"), None)
+ciphertext = AESGCM(key).encrypt(iv, json.dumps(full_store, ensure_ascii=False).encode("utf-8"), None)
 
 encrypted_payload = {
     "encrypted": True,
@@ -276,14 +344,21 @@ encrypted_payload = {
 
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(encrypted_payload, f, indent=2)
-print("🔐 data.json erfolgreich AES-256 verschlüsselt & gespeichert!")
+print(f"🔐 data.json erfolgreich verschlüsselt & gespeichert ({len(history_entries)} Tage im Archiv)!")
 
 # 6. Kurzen Telegram-Ping mit Direkt-Button senden
 tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
 live_link = f"{DASHBOARD_URL}?v={int(time.time())}"
+extras = []
+if is_sunday:
+    extras.append("📊 Wochenbericht")
+if is_first_of_month:
+    extras.append("📆 Monatsrückblick")
+extra_txt = f" inkl. {' & '.join(extras)}" if extras else ""
+
 tg_payload = {
     "chat_id": tg_chat_id,
-    "text": f"☀️ <b>Dein Health-Dashboard für heute ({today.strftime('%d.%m.%Y')}) ist bereit!</b>",
+    "text": f"☀️ <b>Dein Health-Dashboard für heute ({today.strftime('%d.%m.%Y')}){extra_txt} ist bereit!</b>",
     "parse_mode": "HTML",
     "reply_markup": {
         "inline_keyboard": [[{"text": "🔐 Dashboard öffnen", "url": live_link}]]
