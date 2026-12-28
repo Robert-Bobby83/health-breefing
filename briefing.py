@@ -1,5 +1,6 @@
 import os
 import io
+import re
 import json
 import time
 import base64
@@ -34,7 +35,9 @@ tg_token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
 tg_chat_id = os.environ["TELEGRAM_CHAT_ID"].strip()
 sleep_android_url = os.environ.get("SLEEP_ANDROID_URL", "").strip()
 
-# 4. Daten der letzten 8 Tage von Intervals.icu (Garmin) abrufen
+DASHBOARD_URL = "https://robert-bobby83.github.io/health-breefing/"
+
+# 4. Daten von Intervals.icu (Garmin) abrufen
 url = f"https://intervals.icu/api/v1/athlete/{athlete_id}/wellness?oldest={oldest_str}&newest={today_str}"
 resp = requests.get(url, auth=("API_KEY", intervals_key), timeout=30)
 resp.raise_for_status()
@@ -61,7 +64,7 @@ for day in wellness_data:
             entry[label] = day[field]
     cleaned_days.append(entry)
 
-# 4b. Daten der letzten 7 Nächte von Sleep as Android (Google Drive Brücke) abrufen
+# 4b. Daten von Sleep as Android abrufen
 sleep_android_data = []
 if sleep_android_url:
     try:
@@ -73,7 +76,7 @@ if sleep_android_url:
         print(f"⚠️ Konnte Sleep as Android Daten nicht abrufen: {e}")
         sleep_android_data = {"hinweis": f"Abruf fehlgeschlagen: {e}"}
 
-# 4c. Waagen-Daten aus openScale (Google Drive Backup-ZIP) abrufen
+# 4c. Waagen-Daten aus openScale abrufen
 def format_ts(ts):
     if isinstance(ts, (int, float)):
         if ts > 1e11:
@@ -94,7 +97,7 @@ def parse_openscale_zip(zip_bytes):
         ]
         db_rel = next((n for n in db_candidates if n.lower().endswith(".db")), db_candidates[0] if db_candidates else None)
         if not db_rel:
-            return {"hinweis": f"Keine DB im ZIP gefunden. Inhalt: {names}"}
+            return []
 
         db_path = os.path.join(tmpdir, db_rel)
         conn = sqlite3.connect(db_path)
@@ -138,33 +141,60 @@ if sleep_android_url:
         if "zip_base64" in os_json:
             zip_bytes = base64.b64decode(os_json["zip_base64"])
             openscale_data = parse_openscale_zip(zip_bytes)
-            if isinstance(openscale_data, list):
-                print(f"✅ openScale Daten geladen ({len(openscale_data)} Messungen aus {os_json.get('filename')}).")
-            else:
-                print(f"⚠️ openScale Diagnose: {openscale_data}")
-        else:
-            print(f"⚠️ openScale Hinweis: {os_json}")
-            openscale_data = os_json
+            print(f"✅ openScale Daten geladen ({len(openscale_data)} Messungen).")
     except Exception as e:
         print(f"⚠️ Konnte openScale Daten nicht abrufen: {e}")
-        openscale_data = {"hinweis": f"Abruf fehlgeschlagen: {e}"}
 
-# 5. Prompt laden und mit allen drei Datenquellen kombinieren
+# 5. Gemini für das strukturierte Dashboard-JSON aufrufen
 with open("prompt.txt", "r", encoding="utf-8") as f:
     master_prompt = f.read()
 
+json_instructions = """
+WICHTIG: Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt (ohne Markdown-Codeblöcke, ohne Text davor oder danach) in exakt diesem Format:
+{
+  "date": "DD.MM.YYYY",
+  "kpis": {
+    "sleep_duration": "z.B. 7h 53m",
+    "sleep_note": "kurzer Status z.B. Stabil · 20% Tiefschlaf",
+    "weight": 85.2,
+    "weight_trend": "z.B. +0,7 kg vs. 22.12.",
+    "kfa": 23.4,
+    "kfa_trend": "z.B. +0,6 % vs. Vorwoche",
+    "hr_hrv": "z.B. 52 bpm / 64 ms oder Warte auf Garmin",
+    "hr_note": "kurze Einordnung"
+  },
+  "coach_summary": "Deine motivierende, knackige Coach-Analyse in 4-6 Sätzen (Ziel: 75 kg bis FIBO April 2027, Alter 43, Muskelmasse in % beachten).",
+  "checklist": [
+    "Konkreter Tipp 1 für heute (z.B. Schlafenszeit-Ziel)",
+    "Konkreter Tipp 2 für heute (z.B. Ernährung / Protein)",
+    "Konkreter Tipp 3 für heute (z.B. Training / Regeneration)"
+  ],
+  "sleep_details": {
+    "time_range": "z.B. 01:07 – 09:01 Uhr",
+    "duration": "z.B. 7h 53m",
+    "rating": "z.B. 3.8 / 5 ⭐",
+    "deep_sleep": "z.B. 20 %",
+    "snore": "z.B. 38,5 Min.",
+    "events": "z.B. 3 kurze Aussetzer"
+  },
+  "garmin_details": {
+    "resting_hr": "z.B. 52 bpm oder –",
+    "hrv": "z.B. 64 ms oder –",
+    "sleep_score": "z.B. 82 oder –",
+    "respiration": "z.B. 13.5 / Min oder –",
+    "spo2": "z.B. 97 % oder –"
+  }
+}
+"""
+
 full_prompt = (
-    f"{master_prompt}\n\n"
+    f"{master_prompt}\n\n{json_instructions}\n\n"
     f"Heutiges Datum: {today_str}\n\n"
-    f"--- DATENQUELLE 1: GARMIN / INTERVALS.ICU (letzte Tage, neuestes Datum unten) ---\n"
-    f"{json.dumps(cleaned_days, ensure_ascii=False, indent=2)}\n\n"
-    f"--- DATENQUELLE 2: SLEEP AS ANDROID (letzte 7 Nächte, neueste Nacht oben) ---\n"
-    f"{json.dumps(sleep_android_data, ensure_ascii=False, indent=2)}\n\n"
-    f"--- DATENQUELLE 3: OPENSCALE WAAGE (letzte 14 Messungen, neueste Messung oben) ---\n"
-    f"{json.dumps(openscale_data, ensure_ascii=False, indent=2)}"
+    f"--- GARMIN / INTERVALS.ICU ---\n{json.dumps(cleaned_days, ensure_ascii=False)}\n\n"
+    f"--- SLEEP AS ANDROID ---\n{json.dumps(sleep_android_data, ensure_ascii=False)}\n\n"
+    f"--- OPENSCALE WAAGE ---\n{json.dumps(openscale_data, ensure_ascii=False)}"
 )
 
-# 6. Gemini API aufrufen (mit Modell-Fallback + Auto-Retry)
 models_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}"
 m_resp = requests.get(models_url, timeout=30)
 m_resp.raise_for_status()
@@ -176,7 +206,6 @@ text_models = [
     if "generateContent" in m.get("supportedGenerationMethods", [])
     and not any(x in m["name"].lower() for x in excluded)
 ]
-
 preferred_models = (
     [m for m in text_models if "flash" in m.lower() and "lite" not in m.lower()]
     + [m for m in text_models if "flash" in m.lower() and "lite" in m.lower()]
@@ -184,7 +213,7 @@ preferred_models = (
 )
 
 gemini_payload = {"contents": [{"parts": [{"text": full_prompt}]}]}
-briefing_text = None
+raw_text = None
 last_error = None
 
 for model_name in preferred_models[:4]:
@@ -194,53 +223,46 @@ for model_name in preferred_models[:4]:
         try:
             g_resp = requests.post(gemini_url, json=gemini_payload, timeout=45)
             if g_resp.status_code in (429, 500, 502, 503, 504):
-                print(f"⚠️ {model_name} überlastet (Status {g_resp.status_code}) – Versuch {attempt}/2.")
-                last_error = f"HTTP {g_resp.status_code} bei {model_name}"
+                last_error = f"HTTP {g_resp.status_code}"
                 time.sleep(5)
                 continue
             g_resp.raise_for_status()
-            briefing_text = g_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+            raw_text = g_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
             break
         except requests.exceptions.RequestException as e:
-            print(f"⚠️ Fehler bei {model_name} (Versuch {attempt}/2): {e}")
             last_error = e
             time.sleep(5)
-    if briefing_text:
+    if raw_text:
         break
 
-if not briefing_text:
-    raise RuntimeError(f"Alle Gemini-Modelle fehlgeschlagen. Letzter Fehler: {last_error}")
+if not raw_text:
+    raise RuntimeError(f"Alle Gemini-Modelle fehlgeschlagen: {last_error}")
 
-# 7. An Telegram senden (mit HTML/Markdown Auto-Erkennung + Auto-Retry)
+# JSON sauber extrahieren und mit echten openScale-Verlaufsdaten anreichern
+clean_json_str = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE | re.MULTILINE)
+dashboard_data = json.loads(clean_json_str)
+dashboard_data["openscale_history"] = openscale_data if isinstance(openscale_data, list) else []
+
+with open("data.json", "w", encoding="utf-8") as f:
+    json.dump(dashboard_data, f, ensure_ascii=False, indent=2)
+print("✅ data.json erfolgreich gespeichert!")
+
+# 6. Kurzen Telegram-Ping mit Direkt-Button senden
 tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
-tg_sent = False
+live_link = f"{DASHBOARD_URL}?v={int(time.time())}"
+tg_payload = {
+    "chat_id": tg_chat_id,
+    "text": f"☀️ <b>Dein Health-Dashboard für heute ({today.strftime('%d.%m.%Y')}) ist bereit!</b>",
+    "parse_mode": "HTML",
+    "reply_markup": {
+        "inline_keyboard": [[{"text": "📊 Dashboard öffnen", "url": live_link}]]
+    }
+}
 
-for attempt in range(1, 4):
-    try:
-        mode = "HTML" if ("<b>" in briefing_text or "<i>" in briefing_text) else "Markdown"
-        tg_resp = requests.post(
-            tg_url,
-            json={"chat_id": tg_chat_id, "text": briefing_text, "parse_mode": mode},
-            timeout=30,
-        )
-        if not tg_resp.ok:
-            tg_resp = requests.post(
-                tg_url,
-                json={"chat_id": tg_chat_id, "text": briefing_text},
-                timeout=30,
-            )
-            tg_resp.raise_for_status()
-        tg_sent = True
-        break
-    except requests.exceptions.RequestException as e:
-        print(f"⚠️ Telegram-Verbindungsfehler (Versuch {attempt}/3): {e}")
-        if attempt < 3:
-            time.sleep(5)
-        else:
-            raise
+tg_resp = requests.post(tg_url, json=tg_payload, timeout=30)
+tg_resp.raise_for_status()
 
-# 8. Heutiges Datum als erledigt markieren
-if tg_sent:
-    with open(last_run_file, "w", encoding="utf-8") as f:
-        f.write(today_str)
-    print("✅ Briefing erfolgreich an Telegram gesendet!")
+# 7. Heutiges Datum als erledigt markieren
+with open(last_run_file, "w", encoding="utf-8") as f:
+    f.write(today_str)
+print("✅ Telegram-Link erfolgreich gesendet!")
