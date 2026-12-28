@@ -66,8 +66,19 @@ full_prompt = (
     f"{json.dumps(cleaned_days, ensure_ascii=False, indent=2)}"
 )
 
-# 6. Gemini API aufrufen
-gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
+# 6. Gemini API aufrufen (sucht automatisch ein verfügbares Flash-Modell)
+models_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}"
+m_resp = requests.get(models_url, timeout=30)
+m_resp.raise_for_status()
+models = m_resp.json().get("models", [])
+
+chosen_model = next(
+    (m["name"] for m in models if "generateContent" in m.get("supportedGenerationMethods", []) and "flash" in m["name"].lower() and "lite" not in m["name"].lower()),
+    next((m["name"] for m in models if "generateContent" in m.get("supportedGenerationMethods", [])), None)
+)
+print(f"Nutze Gemini-Modell: {chosen_model}")
+
+gemini_url = f"https://generativelanguage.googleapis.com/v1beta/{chosen_model}:generateContent?key={gemini_key}"
 gemini_payload = {"contents": [{"parts": [{"text": full_prompt}]}]}
 g_resp = requests.post(gemini_url, json=gemini_payload, timeout=60)
 g_resp.raise_for_status()
@@ -81,7 +92,6 @@ tg_resp = requests.post(
     timeout=30,
 )
 if not tg_resp.ok:
-    # Fallback ohne Markdown-Parsing
     tg_resp = requests.post(
         tg_url,
         json={"chat_id": tg_chat_id, "text": briefing_text},
