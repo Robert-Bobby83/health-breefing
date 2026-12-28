@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import requests
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -66,7 +67,7 @@ full_prompt = (
     f"{json.dumps(cleaned_days, ensure_ascii=False, indent=2)}"
 )
 
-# 6. Gemini API aufrufen (sucht automatisch ein echtes Text-Flash-Modell)
+# 6. Gemini API aufrufen (mit Auto-Modellsuche + Auto-Retry bei Server-Aussetzern)
 models_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}"
 m_resp = requests.get(models_url, timeout=30)
 m_resp.raise_for_status()
@@ -87,9 +88,29 @@ print(f"Nutze Gemini-Modell: {chosen_model}")
 
 gemini_url = f"https://generativelanguage.googleapis.com/v1beta/{chosen_model}:generateContent?key={gemini_key}"
 gemini_payload = {"contents": [{"parts": [{"text": full_prompt}]}]}
-g_resp = requests.post(gemini_url, json=gemini_payload, timeout=60)
-g_resp.raise_for_status()
-briefing_text = g_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+
+briefing_text = None
+max_attempts = 4
+
+for attempt in range(1, max_attempts + 1):
+    try:
+        g_resp = requests.post(gemini_url, json=gemini_payload, timeout=60)
+        if g_resp.status_code in (429, 500, 502, 503, 504):
+            print(f"⚠️ Gemini-Server kurz überlastet (Status {g_resp.status_code}) – Versuch {attempt}/{max_attempts}.")
+            if attempt < max_attempts:
+                print("⏳ Warte 10 Sekunden und versuche es erneut...")
+                time.sleep(10)
+                continue
+        g_resp.raise_for_status()
+        briefing_text = g_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        break
+    except requests.exceptions.RequestException as e:
+        print(f"⚠️ Verbindungsfehler bei Versuch {attempt}/{max_attempts}: {e}")
+        if attempt < max_attempts:
+            print("⏳ Warte 10 Sekunden und versuche es erneut...")
+            time.sleep(10)
+        else:
+            raise
 
 # 7. An Telegram senden (mit automatischem Fallback, falls Formatierung hakt)
 tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
