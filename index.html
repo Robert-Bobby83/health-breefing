@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Health & Schlaf Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 14px 40px;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 680px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .title h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .title p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0f19;
+    }
+
+    .section { display: none; animation: fadeIn 0.25s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 0.78rem; color: var(--green); margin-top: 4px; }
+    .kpi-sub.warn { color: var(--amber); }
+    .kpi-sub.bad { color: var(--rose); }
+
+    .coach-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .coach-text { font-size: 0.92rem; color: #e2e8f0; white-space: pre-line; }
+
+    .progress-wrap { margin-top: 10px; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .progress-bar { height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 999px; transition: width 0.5s ease; }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 0.88rem;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-row span:first-child { color: var(--muted); }
+    .list-row span:last-child { font-weight: 600; text-align: right; }
+
+    .chart-controls { display: flex; gap: 8px; margin-bottom: 12px; }
+    .chip {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #0b0f19; border-color: var(--accent); }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--card-border);
+      cursor: pointer;
+    }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item input { margin-top: 4px; accent-color: var(--green); width: 17px; height: 17px; }
+    .checklist-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    .loading { text-align: center; padding: 60px 20px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="loading" class="loading">⏳ Lade dein aktuelles Health-Dashboard …</div>
+
+    <div id="app" style="display:none;">
+      <header>
+        <div class="title">
+          <h1>☀️ Health-Dashboard</h1>
+          <p id="date-label">Stand: –</p>
+        </div>
+        <div class="badge" id="goal-badge">Ziel: 75 kg</div>
+      </header>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('overview', this)">Übersicht</button>
+        <button class="tab-btn" onclick="switchTab('sleep', this)">Schlaf & Vital</button>
+        <button class="tab-btn" onclick="switchTab('body', this)">Körper & Trend</button>
+      </div>
+
+      <!-- TAB 1: ÜBERSICHT -->
+      <div id="tab-overview" class="section active">
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <div class="kpi-label">😴 Schlafdauer</div>
+            <div class="kpi-value" id="kpi-sleep">–</div>
+            <div class="kpi-sub" id="kpi-sleep-sub">–</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="kpi-label">⚖️ Gewicht</div>
+            <div class="kpi-value" id="kpi-weight">–</div>
+            <div class="kpi-sub" id="kpi-weight-sub">–</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="kpi-label">🔥 KFA</div>
+            <div class="kpi-value" id="kpi-kfa">–</div>
+            <div class="kpi-sub" id="kpi-kfa-sub">–</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="kpi-label">❤️ Ruhepuls / HFV</div>
+            <div class="kpi-value" id="kpi-hr">–</div>
+            <div class="kpi-sub" id="kpi-hr-sub">–</div>
+          </div>
+        </div>
+
+        <div class="card coach-box">
+          <h2>🤖 Coach-Briefing für heute</h2>
+          <p class="coach-text" id="coach-summary">–</p>
+        </div>
+
+        <div class="card">
+          <h2>🎯 Tages-Fokus & Checkliste</h2>
+          <div id="checklist-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SCHLAF & VITAL -->
+      <div id="tab-sleep" class="section">
+        <div class="card">
+          <h2>🌙 Schlaf-Details</h2>
+          <div id="sleep-details"></div>
+        </div>
+        <div class="card">
+          <h2>⌚ Garmin Vitalwerte</h2>
+          <div id="garmin-details"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: KÖRPER & TREND -->
+      <div id="tab-body" class="section">
+        <div class="card">
+          <h2>🎯 Weg zum Ziel (75 kg)</h2>
+          <div class="progress-wrap">
+            <div class="progress-labels">
+              <span id="prog-current">Aktuell: –</span>
+              <span id="prog-left">Noch: –</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="prog-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📈 Verlauf (openScale)</h2>
+          <div class="chart-controls">
+            <button class="chip active" onclick="renderChart('weight', this)">Gewicht (kg)</button>
+            <button class="chip" onclick="renderChart('body_fat', this)">KFA (%)</button>
+            <button class="chip" onclick="renderChart('muscle', this)">Muskeln (%)</button>
+          </div>
+          <canvas id="trendChart" height="210"></canvas>
+        </div>
+
+        <div class="card">
+          <h2>⚖️ Aktuelle Körperwerte</h2>
+          <div id="body-details"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let dashboardData = null;
+    let chartInstance = null;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function row(label, value) {
+      return `<div class="list-row"><span>${label}</span><span>${value ?? '–'}</span></div>`;
+    }
+
+    function renderChecklist(items, dateStr) {
+      const container = document.getElementById('checklist-container');
+      const key = 'checks_' + dateStr;
+      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      container.innerHTML = '';
+
+      (items || []).forEach((text, idx) => {
+        const isDone = !!saved[idx];
+        const div = document.createElement('label');
+        div.className = 'checklist-item' + (isDone ? ' done' : '');
+        div.innerHTML = `<input type="checkbox" ${isDone ? 'checked' : ''}><span>${text}</span>`;
+        div.querySelector('input').addEventListener('change', (e) => {
+          saved[idx] = e.target.checked;
+          localStorage.setItem(key, JSON.stringify(saved));
+          div.classList.toggle('done', e.target.checked);
+        });
+        container.appendChild(div);
+      });
+    }
+
+    function renderChart(metric, btn) {
+      if (btn) {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const history = (dashboardData.openscale_history || []).slice().reverse();
+      const filtered = history.filter(d => d[metric] !== undefined && d[metric] !== null);
+      const labels = filtered.map(d => (d.datum || '').slice(5, 10));
+      const values = filtered.map(d => d[metric]);
+
+      const colors = { weight: '#38bdf8', body_fat: '#fb7185', muscle: '#34d399' };
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            borderColor: colors[metric],
+            backgroundColor: colors[metric] + '22',
+            borderWidth: 3,
+            pointRadius: 4,
+            pointBackgroundColor: colors[metric],
+            fill: true,
+            tension: 0.35
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          }
+        }
+      });
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch('data.json?v=' + Date.now());
+        if (!res.ok) throw new Error('Noch keine data.json vorhanden');
+        dashboardData = await res.json();
+        const d = dashboardData;
+
+        document.getElementById('date-label').textContent = 'Stand: ' + (d.date || 'Heute');
+        document.getElementById('kpi-sleep').textContent = d.kpis?.sleep_duration || '–';
+        document.getElementById('kpi-sleep-sub').textContent = d.kpis?.sleep_note || 'Sleep as Android';
+        document.getElementById('kpi-weight').textContent = d.kpis?.weight ? d.kpis.weight + ' kg' : '–';
+        document.getElementById('kpi-weight-sub').textContent = d.kpis?.weight_trend || 'openScale';
+        document.getElementById('kpi-kfa').textContent = d.kpis?.kfa ? d.kpis.kfa + ' %' : '–';
+        document.getElementById('kpi-kfa-sub').textContent = d.kpis?.kfa_trend || 'openScale';
+        document.getElementById('kpi-hr').textContent = d.kpis?.hr_hrv || '–';
+        document.getElementById('kpi-hr-sub').textContent = d.kpis?.hr_note || 'Garmin';
+
+        document.getElementById('coach-summary').textContent = d.coach_summary || 'Keine Zusammenfassung verfügbar.';
+        renderChecklist(d.checklist || [], d.date || 'today');
+
+        // Schlaf & Garmin
+        const s = d.sleep_details || {};
+        document.getElementById('sleep-details').innerHTML =
+          row('Schlafenszeit', s.time_range) +
+          row('Dauer', s.duration) +
+          row('Qualität / Rating', s.rating) +
+          row('Tiefschlaf', s.deep_sleep) +
+          row('Schnarchen', s.snore) +
+          row('Atem-Events / Aussetzer', s.events);
+
+        const g = d.garmin_details || {};
+        document.getElementById('garmin-details').innerHTML =
+          row('Ruhepuls', g.resting_hr) +
+          row('HFV (HRV)', g.hrv) +
+          row('Schlaf-Score', g.sleep_score) +
+          row('Atemfrequenz', g.respiration) +
+          row('SpO₂', g.spo2);
+
+        // Körper & Ziel
+        const latest = (d.openscale_history && d.openscale_history[0]) || {};
+        const currentW = latest.weight || 85.0;
+        const startW = 88.0;
+        const targetW = 75.0;
+        const pct = Math.max(0, Math.min(100, Math.round(((startW - currentW) / (startW - targetW)) * 100)));
+        document.getElementById('prog-current').textContent = `Aktuell: ${currentW} kg`;
+        document.getElementById('prog-left').textContent = `Noch ${(currentW - targetW).toFixed(1)} kg bis Ziel`;
+        document.getElementById('prog-fill').style.width = pct + '%';
+
+        document.getElementById('body-details').innerHTML =
+          row('Letzte Messung', latest.datum) +
+          row('Gewicht', latest.weight ? latest.weight + ' kg' : '–') +
+          row('Körperfett (KFA)', latest.body_fat ? latest.body_fat + ' %' : '–') +
+          row('Muskelmasse', latest.muscle ? latest.muscle + ' %' : '–') +
+          row('Wasseranteil', latest.water ? latest.water + ' %' : '–') +
+          row('Knochenmasse', latest.bone ? latest.bone + ' kg' : '–') +
+          row('BMI', latest.bmi);
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        renderChart('weight');
+      } catch (err) {
+        document.getElementById('loading').textContent = '⚠️ Noch keine Daten vorhanden. Starte einmal deinen Morgen-Briefing-Workflow!';
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
