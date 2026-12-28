@@ -32,6 +32,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SLEEP_ANDROID_URL: ${{ secrets.SLEEP_ANDROID_URL }}
         run: python briefing.py
 
       - name: Status für 11-Uhr-Doppelschutz speichern
