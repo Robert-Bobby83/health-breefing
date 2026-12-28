@@ -1,6 +1,11 @@
 import os
+import io
 import json
 import time
+import base64
+import zipfile
+import sqlite3
+import tempfile
 import requests
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -68,7 +73,112 @@ if sleep_android_url:
         print(f"⚠️ Konnte Sleep as Android Daten nicht abrufen: {e}")
         sleep_android_data = {"hinweis": f"Abruf fehlgeschlagen: {e}"}
 
-# 5. Prompt laden und mit beiden Datenquellen kombinieren
+# 4c. Waagen-Daten aus openScale (Google Drive Backup-ZIP) abrufen
+def parse_openscale_db(db_bytes):
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+        tmp.write(db_bytes)
+        tmp_path = tmp.name
+    try:
+        conn = sqlite3.connect(tmp_path)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        tables = {r[0].lower(): r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        results = []
+
+        # Schema A: Klassisches openScale (scaleMeasurements)
+        if "scalemeasurements" in tables:
+            tbl = tables["scalemeasurements"]
+            rows = cur.execute(f"SELECT * FROM {tbl} ORDER BY datetime DESC LIMIT 14").fetchall()
+            for r in rows:
+                d = dict(r)
+                ts = d.get("datetime")
+                if isinstance(ts, (int, float)) and ts > 1e11:
+                    dt_str = datetime.fromtimestamp(ts / 1000, tz).strftime("%Y-%m-%d %H:%M")
+                elif isinstance(ts, (int, float)):
+                    dt_str = datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d %H:%M")
+                else:
+                    dt_str = str(ts)
+                item = {"datum": dt_str}
+                for k, label in [
+                    ("weight", "gewicht_kg"), ("fat", "kfa_prozent"),
+                    ("water", "wasser_prozent"), ("muscle", "muskeln_prozent"),
+                    ("bone", "knochen_kg"), ("lbm", "lbm_kg"), ("bmi", "bmi")
+                ]:
+                    val = d.get(k)
+                    if val is not None and val != 0:
+                        item[label] = round(float(val), 2)
+                results.append(item)
+
+        # Schema B: Neues openScale 3.x (Measurement + MeasurementValue + MeasurementType)
+        elif "measurement" in tables and "measurementvalue" in tables and "measurementtype" in tables:
+            m_tbl = tables["measurement"]
+            v_tbl = tables["measurementvalue"]
+            t_tbl = tables["measurementtype"]
+
+            type_rows = cur.execute(f"SELECT * FROM {t_tbl}").fetchall()
+            type_map = {}
+            for tr in type_rows:
+                td = dict(tr)
+                tid = td.get("id")
+                tname = td.get("key") or td.get("name") or str(tid)
+                type_map[tid] = str(tname).upper()
+
+            m_rows = cur.execute(f"SELECT * FROM {m_tbl} ORDER BY timestamp DESC LIMIT 14").fetchall()
+            for mr in m_rows:
+                md = dict(mr)
+                mid = md.get("id")
+                ts = md.get("timestamp")
+                if isinstance(ts, (int, float)) and ts > 1e11:
+                    dt_str = datetime.fromtimestamp(ts / 1000, tz).strftime("%Y-%m-%d %H:%M")
+                elif isinstance(ts, (int, float)):
+                    dt_str = datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d %H:%M")
+                else:
+                    dt_str = str(ts)
+                item = {"datum": dt_str}
+                v_rows = cur.execute(f"SELECT * FROM {v_tbl} WHERE measurementId = ?", (mid,)).fetchall()
+                for vr in v_rows:
+                    vd = dict(vr)
+                    tkey = type_map.get(vd.get("typeId"), "")
+                    val = vd.get("floatValue")
+                    if val is None:
+                        val = vd.get("intValue")
+                    if val is not None and val != 0:
+                        if tkey in ("WEIGHT", "BODY_FAT", "WATER", "MUSCLE", "BONE", "BMI", "LBM", "VISCERAL_FAT"):
+                            item[tkey.lower()] = round(float(val), 2)
+                if len(item) > 1:
+                    results.append(item)
+        else:
+            return {"hinweis": f"Unbekanntes DB-Schema. Tabellen: {list(tables.values())}"}
+
+        conn.close()
+        return results
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+openscale_data = []
+if sleep_android_url:
+    try:
+        sep = "&" if "?" in sleep_android_url else "?"
+        os_url = f"{sleep_android_url}{sep}source=openscale"
+        os_resp = requests.get(os_url, timeout=30)
+        os_resp.raise_for_status()
+        os_json = os_resp.json()
+        if "zip_base64" in os_json:
+            zip_bytes = base64.b64decode(os_json["zip_base64"])
+            with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+                db_name = next((n for n in zf.namelist() if n.lower().endswith(".db") or "openscale" in n.lower()), zf.namelist()[0])
+                openscale_data = parse_openscale_db(zf.read(db_name))
+            count = len(openscale_data) if isinstance(openscale_data, list) else 0
+            print(f"✅ openScale Daten geladen ({count} Messungen aus {os_json.get('filename')}).")
+        else:
+            print(f"⚠️ openScale Hinweis: {os_json}")
+            openscale_data = os_json
+    except Exception as e:
+        print(f"⚠️ Konnte openScale Daten nicht abrufen: {e}")
+        openscale_data = {"hinweis": f"Abruf fehlgeschlagen: {e}"}
+
+# 5. Prompt laden und mit allen drei Datenquellen kombinieren
 with open("prompt.txt", "r", encoding="utf-8") as f:
     master_prompt = f.read()
 
@@ -78,7 +188,9 @@ full_prompt = (
     f"--- DATENQUELLE 1: GARMIN / INTERVALS.ICU (letzte Tage, neuestes Datum unten) ---\n"
     f"{json.dumps(cleaned_days, ensure_ascii=False, indent=2)}\n\n"
     f"--- DATENQUELLE 2: SLEEP AS ANDROID (letzte 7 Nächte, neueste Nacht oben) ---\n"
-    f"{json.dumps(sleep_android_data, ensure_ascii=False, indent=2)}"
+    f"{json.dumps(sleep_android_data, ensure_ascii=False, indent=2)}\n\n"
+    f"--- DATENQUELLE 3: OPENSCALE WAAGE (letzte 14 Messungen, neueste Messung oben) ---\n"
+    f"{json.dumps(openscale_data, ensure_ascii=False, indent=2)}"
 )
 
 # 6. Gemini API aufrufen (mit Modell-Fallback + Auto-Retry)
