@@ -346,7 +346,7 @@ with open("data.json", "w", encoding="utf-8") as f:
     json.dump(encrypted_payload, f, indent=2)
 print(f"🔐 data.json erfolgreich verschlüsselt & gespeichert ({len(history_entries)} Tage im Archiv)!")
 
-# 6. Kurzen Telegram-Ping mit Direkt-Button (Mini-App ohne Nachfrage) senden
+# 6. Kurzen Telegram-Ping mit normalem Browser-Link senden
 tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
 live_link = f"{DASHBOARD_URL}?v={int(time.time())}"
 extras = []
@@ -361,7 +361,7 @@ tg_payload = {
     "text": f"☀️ <b>Dein Health-Dashboard für heute ({today.strftime('%d.%m.%Y')}){extra_txt} ist bereit!</b>",
     "parse_mode": "HTML",
     "reply_markup": {
-        "inline_keyboard": [[{"text": "🔐 Dashboard öffnen", "web_app": {"url": live_link}}]]
+        "inline_keyboard": [[{"text": "🔐 Dashboard öffnen", "url": live_link}]]
     }
 }
 
