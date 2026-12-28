@@ -3,51 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Health & Schlaf Dashboard</title>
+  <title>Morgen-Briefing Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #0b0f19;
-      --card: #131a2a;
-      --card-border: rgba(255, 255, 255, 0.08);
-      --text: #f1f5f9;
+      --bg: #080a12;
+      --card: #121626;
+      --subcard: #171c2f;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
+      --indigo: #7367f0;
+      --purple: #a855f7;
+      --cyan: #38bdf8;
+      --teal: #2dd4bf;
       --green: #34d399;
-      --amber: #fbbf24;
+      --amber: #f59e0b;
       --rose: #fb7185;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      background: radial-gradient(circle at top center, #141936 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px 14px 40px;
-      line-height: 1.5;
+      padding: 14px 14px 48px;
+      line-height: 1.45;
     }
 
-    .container { max-width: 680px; margin: 0 auto; }
+    .container { max-width: 540px; margin: 0 auto; }
 
-    /* Login Card */
+    /* Passwort-Tresor */
     .login-wrap {
       max-width: 380px;
       margin: 70px auto 0;
       background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 22px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
       padding: 28px 22px;
       text-align: center;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     }
-    .login-wrap h1 { font-size: 1.35rem; margin-bottom: 6px; }
+    .login-wrap h1 { font-size: 1.3rem; margin-bottom: 6px; }
     .login-wrap p { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
     .login-input {
       width: 100%;
       padding: 13px 14px;
-      border-radius: 12px;
+      border-radius: 14px;
       border: 1px solid rgba(255,255,255,0.14);
       background: rgba(255,255,255,0.05);
       color: var(--text);
@@ -55,163 +58,362 @@
       margin-bottom: 12px;
       outline: none;
     }
-    .login-input:focus { border-color: var(--accent); }
+    .login-input:focus { border-color: var(--indigo); }
     .remember-row {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       font-size: 0.82rem;
       color: var(--muted);
       margin-bottom: 16px;
-      justify-content: center;
       cursor: pointer;
     }
-    .remember-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .remember-row input { accent-color: var(--indigo); width: 16px; height: 16px; }
     .login-btn {
       width: 100%;
       padding: 13px;
       border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #0b0f19;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--indigo), var(--purple));
+      color: #fff;
       font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
     }
     .login-err { color: var(--rose); font-size: 0.82rem; margin-top: 12px; min-height: 18px; }
 
-    header {
+    /* Top Header */
+    .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
+      padding: 2px 2px;
     }
-    .title h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
-    .title p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
-    .header-right { display: flex; align-items: center; gap: 8px; }
-    .badge {
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
+    .top-title { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+    .top-date { font-size: 0.8rem; color: var(--muted); }
     .lock-btn {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid var(--card-border);
+      background: var(--card);
+      border: 1px solid var(--border);
       color: var(--muted);
-      padding: 6px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
       font-size: 0.78rem;
       cursor: pointer;
     }
 
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+    /* Hero Ring Card */
+    .hero-card {
       background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+    }
+    .ring-wrap svg { transform: rotate(-90deg); width: 112px; height: 112px; }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-val { font-size: 1.85rem; font-weight: 800; line-height: 1; }
+    .ring-max { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .hero-pill {
+      display: inline-block;
+      background: rgba(115, 103, 240, 0.2);
+      color: #c4b5fd;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .hero-info h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 5px; }
+    .hero-info p { font-size: 0.86rem; color: #cbd5e1; line-height: 1.45; }
+
+    /* Sticky 4-Tab Bar */
+    .tabs {
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: rgba(18, 22, 38, 0.92);
+      backdrop-filter: blur(12px);
       padding: 6px;
-      border-radius: 14px;
-      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      border: 1px solid var(--border);
       margin-bottom: 18px;
     }
     .tab-btn {
       background: transparent;
       border: none;
       color: var(--muted);
-      padding: 10px 8px;
-      border-radius: 10px;
+      padding: 9px 6px;
+      border-radius: 999px;
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s;
     }
     .tab-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #0b0f19;
+      background: var(--indigo);
+      color: #fff;
     }
 
-    .section { display: none; animation: fadeIn 0.25s ease; }
-    .section.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .card h2 {
-      font-size: 0.95rem;
-      font-weight: 700;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    .kpi-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
-    .kpi-sub { font-size: 0.78rem; color: var(--green); margin-top: 4px; }
-
-    .coach-box {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.12));
-      border: 1px solid rgba(56, 189, 248, 0.25);
-    }
-    .coach-text { font-size: 0.92rem; color: #e2e8f0; white-space: pre-line; }
-
-    .progress-wrap { margin-top: 10px; }
-    .progress-labels { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-    .progress-bar { height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 999px; transition: width 0.5s ease; }
-
-    .list-row {
+    /* Sections */
+    .section-block { margin-bottom: 22px; }
+    .section-block.hidden { display: none; }
+    .sec-head {
       display: flex;
       justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--card-border);
-      font-size: 0.88rem;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 0 2px;
     }
-    .list-row:last-child { border-bottom: none; }
-    .list-row span:first-child { color: var(--muted); }
-    .list-row span:last-child { font-weight: 600; text-align: right; }
-
-    .chart-controls { display: flex; gap: 8px; margin-bottom: 12px; }
-    .chip {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid var(--card-border);
-      color: var(--muted);
-      padding: 6px 12px;
+    .sec-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .sec-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+    }
+    .icon-sleep { background: rgba(115, 103, 240, 0.2); color: #a5b4fc; }
+    .icon-vital { background: rgba(45, 212, 191, 0.16); color: var(--teal); }
+    .icon-body { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+    .icon-coach { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .sec-meta { font-size: 0.8rem; color: var(--muted); }
+    .sec-pill {
+      background: rgba(45, 212, 191, 0.12);
+      color: var(--teal);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .subcard {
+      background: var(--subcard);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 10px;
+    }
+    .subcard.warn {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+
+    /* Sleep Card Details */
+    .sleep-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+    .sleep-big { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .sleep-range { font-size: 0.86rem; color: var(--cyan); margin-top: 4px; font-weight: 500; }
+    .rating-pill {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #fbbf24;
+      padding: 7px 14px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .deep-head { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 8px; }
+    .deep-head span:last-child { color: var(--cyan); font-weight: 600; }
+    .deep-track {
+      position: relative;
+      height: 10px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .deep-opt {
+      position: absolute;
+      left: 37.5%;
+      width: 25%;
+      top: 0;
+      bottom: 0;
+      background: rgba(45, 212, 191, 0.22);
+    }
+    .deep-fill {
+      position: relative;
+      height: 100%;
+      background: linear-gradient(90deg, var(--indigo), var(--cyan), var(--teal));
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+    .deep-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 6px;
+      margin-bottom: 14px;
+    }
+    .deep-scale .opt-lbl { color: var(--teal); }
+
+    .sub-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .sub-lbl { font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; }
+    .sub-val { font-size: 1rem; font-weight: 700; }
+    .sub-hint { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .warn-badge {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .ok-badge {
+      background: rgba(45, 212, 191, 0.1);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      color: var(--teal);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* 2x2 Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+    }
+    .kpi-lbl { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    .kpi-num { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-unit { font-size: 0.88rem; font-weight: 500; color: var(--muted); margin-left: 2px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+    .kpi-sub.good { color: var(--teal); }
+    .trend-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(255,255,255,0.07);
+      color: var(--muted);
+    }
+    .trend-pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .trend-pill.info { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+    .trend-pill.good { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+
+    /* Chart Card */
+    .chart-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .chart-title { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: #e2e8f0; }
+    .chart-pills { display: flex; gap: 4px; background: var(--subcard); padding: 4px; border-radius: 999px; }
+    .c-pill {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .chip.active { background: var(--accent); color: #0b0f19; border-color: var(--accent); }
-
-    .checklist-item {
+    .c-pill.active { background: var(--purple); color: #fff; }
+    .point-bar {
       display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--card-border);
-      cursor: pointer;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--subcard);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
     }
-    .checklist-item:last-child { border-bottom: none; }
-    .checklist-item input { margin-top: 4px; accent-color: var(--green); width: 17px; height: 17px; }
-    .checklist-item.done span { text-decoration: line-through; color: var(--muted); }
+    .point-bar span:first-child { color: var(--muted); }
+    .point-bar span:last-child { color: #c084fc; font-weight: 700; }
+    .chart-hint { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+
+    /* Goal Card */
+    .goal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .goal-title { font-size: 0.96rem; font-weight: 700; }
+    .goal-sub { font-size: 0.78rem; color: var(--muted); }
+    .goal-pill {
+      background: rgba(115, 103, 240, 0.22);
+      color: #c4b5fd;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .goal-track { height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .goal-fill { height: 100%; background: linear-gradient(90deg, var(--indigo), var(--amber), var(--green)); border-radius: 999px; transition: width 0.5s ease; }
+    .goal-foot { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+    .goal-foot b { color: var(--text); }
+    .goal-foot .target { color: var(--green); font-weight: 700; }
+
+    /* Compact Coach Card */
+    .coach-card {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.1), var(--card) 55%);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .coach-lbl { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 6px; }
+    .coach-txt { font-size: 0.9rem; color: #e2e8f0; line-height: 1.5; }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 15px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .check-item input { accent-color: var(--green); width: 18px; height: 18px; flex-shrink: 0; }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
 
     .loading { text-align: center; padding: 60px 20px; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="container">
-    <div id="loading" class="loading">⏳ Lade dein Health-Dashboard …</div>
+    <div id="loading" class="loading">⏳ Lade dein Morgen-Briefing …</div>
 
     <!-- PASSWORT-TRESOR -->
     <div id="login-screen" class="login-wrap" style="display:none;">
@@ -230,100 +432,217 @@
 
     <!-- DASHBOARD -->
     <div id="app" style="display:none;">
-      <header>
-        <div class="title">
-          <h1>☀️ Health-Dashboard</h1>
-          <p id="date-label">Stand: –</p>
+      <div class="top-bar">
+        <div>
+          <div class="top-title">Morgen-Briefing Dashboard</div>
+          <div class="top-date" id="date-label">Stand: –</div>
         </div>
-        <div class="header-right">
-          <div class="badge">Ziel: 75 kg</div>
-          <button class="lock-btn" onclick="lockDashboard()" title="Sperren">🔒</button>
-        </div>
-      </header>
+        <button class="lock-btn" onclick="lockDashboard()">🔒 Sperren</button>
+      </div>
 
+      <!-- HERO: SLEEP SCORE / TAGES-REGENERATION -->
+      <div class="hero-card">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 112 112">
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#7367f0" />
+                <stop offset="55%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#2dd4bf" />
+              </linearGradient>
+            </defs>
+            <circle cx="56" cy="56" r="46" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
+            <circle id="ring-progress" cx="56" cy="56" r="46" fill="none" stroke="url(#scoreGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" style="transition: stroke-dashoffset 0.8s ease;" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-val" id="hero-score">–</div>
+            <div class="ring-max">/ 100</div>
+          </div>
+        </div>
+        <div class="hero-info">
+          <div class="hero-pill" id="hero-badge">Sleep Score</div>
+          <h2 id="hero-title">Tages-Regeneration</h2>
+          <p id="hero-text">–</p>
+        </div>
+      </div>
+
+      <!-- 4 TABS -->
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('overview', this)">Übersicht</button>
-        <button class="tab-btn" onclick="switchTab('sleep', this)">Schlaf & Vital</button>
-        <button class="tab-btn" onclick="switchTab('body', this)">Körper & Trend</button>
+        <button class="tab-btn active" onclick="switchTab('all', this)">Alle</button>
+        <button class="tab-btn" onclick="switchTab('sleep', this)">Schlaf</button>
+        <button class="tab-btn" onclick="switchTab('body', this)">Körper</button>
+        <button class="tab-btn" onclick="switchTab('coach', this)">Coach</button>
       </div>
 
-      <!-- TAB 1 -->
-      <div id="tab-overview" class="section active">
+      <!-- SEKTION 1: SCHLAF-CHECK -->
+      <div id="sec-sleep" class="section-block">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sec-icon icon-sleep">☾</span> Schlaf-Check</div>
+          <div class="sec-meta">Sleep as Android</div>
+        </div>
+        <div class="card">
+          <div class="sleep-top">
+            <div>
+              <div class="sub-lbl">Schlafdauer</div>
+              <div class="sleep-big" id="s-duration">–</div>
+              <div class="sleep-range" id="s-range">–</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="sub-lbl">Qualität</div>
+              <div class="rating-pill" id="s-rating">–</div>
+            </div>
+          </div>
+
+          <div class="deep-head">
+            <span>Tiefschlaf</span>
+            <span id="s-deep-lbl">–</span>
+          </div>
+          <div class="deep-track">
+            <div class="deep-opt"></div>
+            <div class="deep-fill" id="s-deep-bar" style="width: 0%;"></div>
+          </div>
+          <div class="deep-scale">
+            <span>0 %</span>
+            <span class="opt-lbl">Optimal: 15–25 %</span>
+            <span>40 %</span>
+          </div>
+
+          <div class="subcard">
+            <div class="sub-lbl">Unterbrechungen</div>
+            <div class="sub-val" id="s-awake">–</div>
+            <div class="sub-hint" id="s-awake-hint">–</div>
+          </div>
+
+          <div class="subcard warn">
+            <div class="sub-row">
+              <div>
+                <div class="sub-lbl">Schnarchen</div>
+                <div class="sub-val" id="s-snore">–</div>
+                <div class="sub-hint" id="s-snore-hint">–</div>
+              </div>
+              <div class="warn-badge" id="s-snore-badge">Hinweis</div>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="sub-row">
+              <div>
+                <div class="sub-lbl">Atmung &amp; Events</div>
+                <div class="sub-val" id="s-events">–</div>
+              </div>
+              <div class="ok-badge" id="s-events-badge">–</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKTION 2: VITALWERTE (GARMIN) -->
+      <div id="sec-vital" class="section-block">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sec-icon icon-vital">∿</span> Vitalwerte</div>
+          <div class="sec-pill" id="g-status">Garmin / Intervals</div>
+        </div>
         <div class="grid-2">
-          <div class="card" style="margin-bottom:0;">
-            <div class="kpi-label">😴 Schlafdauer</div>
-            <div class="kpi-value" id="kpi-sleep">–</div>
-            <div class="kpi-sub" id="kpi-sleep-sub">–</div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">Ruhepuls</div>
+            <div class="kpi-num" id="g-rhr">–</div>
+            <div class="kpi-sub">Garmin / Intervals</div>
           </div>
-          <div class="card" style="margin-bottom:0;">
-            <div class="kpi-label">⚖️ Gewicht</div>
-            <div class="kpi-value" id="kpi-weight">–</div>
-            <div class="kpi-sub" id="kpi-weight-sub">–</div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">HFV / HRV</div>
+            <div class="kpi-num" id="g-hrv">–</div>
+            <div class="kpi-sub good" id="g-hrv-note">–</div>
           </div>
-          <div class="card" style="margin-bottom:0;">
-            <div class="kpi-label">🔥 KFA</div>
-            <div class="kpi-value" id="kpi-kfa">–</div>
-            <div class="kpi-sub" id="kpi-kfa-sub">–</div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">SpO₂ (Nacht)</div>
+            <div class="kpi-num" id="g-spo2">–</div>
+            <div class="kpi-sub">Normalbereich</div>
           </div>
-          <div class="card" style="margin-bottom:0;">
-            <div class="kpi-label">❤️ Ruhepuls / HFV</div>
-            <div class="kpi-value" id="kpi-hr">–</div>
-            <div class="kpi-sub" id="kpi-hr-sub">–</div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">Garmin Score</div>
+            <div class="kpi-num" id="g-score">–</div>
+            <div class="kpi-sub" id="g-score-note">–</div>
           </div>
-        </div>
-
-        <div class="card coach-box">
-          <h2>🤖 Coach-Briefing für heute</h2>
-          <p class="coach-text" id="coach-summary">–</p>
-        </div>
-
-        <div class="card">
-          <h2>🎯 Tages-Fokus & Checkliste</h2>
-          <div id="checklist-container"></div>
         </div>
       </div>
 
-      <!-- TAB 2 -->
-      <div id="tab-sleep" class="section">
-        <div class="card">
-          <h2>🌙 Schlaf-Details</h2>
-          <div id="sleep-details"></div>
+      <!-- SEKTION 3: KÖRPER & FORM (OPENSCALE) -->
+      <div id="sec-body" class="section-block">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sec-icon icon-body">⚖</span> Körper &amp; Form</div>
+          <div class="sec-meta" id="b-date">openScale</div>
         </div>
+        <div class="grid-2">
+          <div class="kpi-card">
+            <div class="kpi-lbl">Gewicht</div>
+            <div class="kpi-num" id="b-weight">–</div>
+            <div class="trend-pill warn" id="b-weight-tr">–</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">Körperfett (KFA)</div>
+            <div class="kpi-num" id="b-kfa">–</div>
+            <div class="trend-pill warn" id="b-kfa-tr">–</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">Muskelmasse</div>
+            <div class="kpi-num" id="b-muscle">–</div>
+            <div class="trend-pill" id="b-muscle-tr">–</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">Körperwasser</div>
+            <div class="kpi-num" id="b-water">–</div>
+            <div class="trend-pill info" id="b-water-tr">Hydriert</div>
+          </div>
+        </div>
+
+        <!-- VERLAUF CHART -->
         <div class="card">
-          <h2>⌚ Garmin Vitalwerte</h2>
-          <div id="garmin-details"></div>
+          <div class="chart-top">
+            <div class="chart-title">VERLAUF (30 TAGE)</div>
+            <div class="chart-pills">
+              <button class="c-pill active" onclick="renderChart('weight', this)">Gewicht</button>
+              <button class="c-pill" onclick="renderChart('body_fat', this)">KFA</button>
+              <button class="c-pill" onclick="renderChart('muscle', this)">Muskeln</button>
+            </div>
+          </div>
+          <div class="point-bar">
+            <span id="pt-date">–</span>
+            <span id="pt-val">–</span>
+          </div>
+          <canvas id="trendChart" height="190"></canvas>
+          <div class="chart-hint">Tippe auf einen Messpunkt für exakte Werte</div>
+        </div>
+
+        <!-- ZIEL APRIL 2027 -->
+        <div class="card">
+          <div class="goal-top">
+            <div>
+              <div class="goal-title">Ziel April 2027</div>
+              <div class="goal-sub">Fettabbau bei Muskelerhalt</div>
+            </div>
+            <div class="goal-pill" id="goal-left">Noch – kg</div>
+          </div>
+          <div class="goal-track">
+            <div class="goal-fill" id="goal-fill" style="width: 0%;"></div>
+          </div>
+          <div class="goal-foot">
+            <span>Aktuell: <b id="goal-curr">–</b></span>
+            <span class="target">Ziel: 75,0 kg</span>
+          </div>
         </div>
       </div>
 
-      <!-- TAB 3 -->
-      <div id="tab-body" class="section">
-        <div class="card">
-          <h2>🎯 Weg zum Ziel (75 kg)</h2>
-          <div class="progress-wrap">
-            <div class="progress-labels">
-              <span id="prog-current">Aktuell: –</span>
-              <span id="prog-left">Noch: –</span>
-            </div>
-            <div class="progress-bar">
-              <div class="progress-fill" id="prog-fill" style="width: 0%;"></div>
-            </div>
-          </div>
+      <!-- SEKTION 4: KI-COACH & FOKUS (KOMPAKT GANZ UNTEN) -->
+      <div id="sec-coach" class="section-block">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sec-icon icon-coach">☆</span> KI-Coach &amp; Fokus</div>
+          <div class="sec-meta" id="check-counter">0 / 0 erledigt</div>
         </div>
-
-        <div class="card">
-          <h2>📈 Verlauf (openScale)</h2>
-          <div class="chart-controls">
-            <button class="chip active" onclick="renderChart('weight', this)">Gewicht (kg)</button>
-            <button class="chip" onclick="renderChart('body_fat', this)">KFA (%)</button>
-            <button class="chip" onclick="renderChart('muscle', this)">Muskeln (%)</button>
-          </div>
-          <canvas id="trendChart" height="210"></canvas>
+        <div class="coach-card">
+          <div class="coach-lbl">EINORDNUNG FÜR HEUTE</div>
+          <div class="coach-txt" id="coach-text">–</div>
         </div>
-
-        <div class="card">
-          <h2>⚖️ Aktuelle Körperwerte</h2>
-          <div id="body-details"></div>
-        </div>
+        <div id="checklist-wrap"></div>
       </div>
     </div>
   </div>
@@ -342,9 +661,7 @@
 
     async function decryptPayload(payload, password) {
       const enc = new TextEncoder();
-      const keyMaterial = await crypto.subtle.importKey(
-        "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
-      );
+      const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
       const key = await crypto.subtle.deriveKey(
         { name: "PBKDF2", salt: b64ToBytes(payload.salt), iterations: 100000, hash: "SHA-256" },
         keyMaterial,
@@ -365,72 +682,109 @@
       location.reload();
     }
 
-    function switchTab(id, btn) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    function switchTab(tab, btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('tab-' + id).classList.add('active');
       btn.classList.add('active');
-    }
-
-    function row(label, value) {
-      return `<div class="list-row"><span>${label}</span><span>${value ?? '–'}</span></div>`;
+      const map = {
+        all: ['sec-sleep', 'sec-vital', 'sec-body', 'sec-coach'],
+        sleep: ['sec-sleep', 'sec-vital'],
+        body: ['sec-body'],
+        coach: ['sec-coach']
+      };
+      ['sec-sleep', 'sec-vital', 'sec-body', 'sec-coach'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', !map[tab].includes(id));
+      });
     }
 
     function renderChecklist(items, dateStr) {
-      const container = document.getElementById('checklist-container');
+      const wrap = document.getElementById('checklist-wrap');
       const key = 'checks_' + dateStr;
       const saved = JSON.parse(localStorage.getItem(key) || '{}');
-      container.innerHTML = '';
+      const list = items || [];
 
-      (items || []).forEach((text, idx) => {
+      function updateCounter() {
+        const done = list.filter((_, i) => saved[i]).length;
+        document.getElementById('check-counter').textContent = `${done} / ${list.length} erledigt`;
+      }
+
+      wrap.innerHTML = '';
+      list.forEach((txt, idx) => {
         const isDone = !!saved[idx];
-        const div = document.createElement('label');
-        div.className = 'checklist-item' + (isDone ? ' done' : '');
-        div.innerHTML = `<input type="checkbox" ${isDone ? 'checked' : ''}><span>${text}</span>`;
-        div.querySelector('input').addEventListener('change', (e) => {
+        const el = document.createElement('label');
+        el.className = 'check-item' + (isDone ? ' done' : '');
+        el.innerHTML = `<input type="checkbox" ${isDone ? 'checked' : ''}><span>${txt}</span>`;
+        el.querySelector('input').addEventListener('change', (e) => {
           saved[idx] = e.target.checked;
           localStorage.setItem(key, JSON.stringify(saved));
-          div.classList.toggle('done', e.target.checked);
+          el.classList.toggle('done', e.target.checked);
+          updateCounter();
         });
-        container.appendChild(div);
+        wrap.appendChild(el);
       });
+      updateCounter();
     }
 
     function renderChart(metric, btn) {
       if (btn) {
-        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.c-pill').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
       }
-      const history = (dashboardData.openscale_history || []).slice().reverse();
-      const filtered = history.filter(d => d[metric] !== undefined && d[metric] !== null);
-      const labels = filtered.map(d => (d.datum || '').slice(5, 10));
+      const hist = (dashboardData.openscale_history || []).slice().reverse();
+      const filtered = hist.filter(d => d[metric] !== undefined && d[metric] !== null);
+      const unit = metric === 'weight' ? ' kg' : ' %';
+
+      const labels = filtered.map(d => {
+        const p = (d.datum || '').slice(0, 10).split('-');
+        return p.length === 3 ? `${p[2]}.${p[1]}.` : d.datum;
+      });
+      const fullDates = filtered.map(d => {
+        const p = (d.datum || '').slice(0, 10).split('-');
+        return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : d.datum;
+      });
       const values = filtered.map(d => d[metric]);
 
-      const colors = { weight: '#38bdf8', body_fat: '#fb7185', muscle: '#34d399' };
-      const ctx = document.getElementById('trendChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
+      if (values.length > 0) {
+        document.getElementById('pt-date').textContent = fullDates[values.length - 1];
+        document.getElementById('pt-val').textContent = values[values.length - 1].toFixed(1).replace('.', ',') + unit;
+      }
 
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 190);
+      grad.addColorStop(0, 'rgba(168, 85, 247, 0.35)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0.0)');
+
+      if (chartInstance) chartInstance.destroy();
       chartInstance = new Chart(ctx, {
         type: 'line',
         data: {
           labels,
           datasets: [{
             data: values,
-            borderColor: colors[metric],
-            backgroundColor: colors[metric] + '22',
+            borderColor: '#a855f7',
+            backgroundColor: grad,
             borderWidth: 3,
-            pointRadius: 4,
-            pointBackgroundColor: colors[metric],
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: '#121626',
+            pointBorderColor: '#c084fc',
+            pointBorderWidth: 2.5,
             fill: true,
-            tension: 0.35
+            tension: 0.3
           }]
         },
         options: {
           responsive: true,
-          plugins: { legend: { display: false } },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const i = elements[0].index;
+              document.getElementById('pt-date').textContent = fullDates[i];
+              document.getElementById('pt-val').textContent = values[i].toFixed(1).replace('.', ',') + unit;
+            }
+          },
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
           scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 4 }, grid: { display: false } },
+            y: { ticks: { display: false }, grid: { color: 'rgba(255,255,255,0.05)', borderDash: [4, 4] } }
           }
         }
       });
@@ -439,52 +793,72 @@
     function renderApp(d) {
       dashboardData = d;
       document.getElementById('date-label').textContent = 'Stand: ' + (d.date || 'Heute');
-      document.getElementById('kpi-sleep').textContent = d.kpis?.sleep_duration || '–';
-      document.getElementById('kpi-sleep-sub').textContent = d.kpis?.sleep_note || 'Sleep as Android';
-      document.getElementById('kpi-weight').textContent = d.kpis?.weight ? d.kpis.weight + ' kg' : '–';
-      document.getElementById('kpi-weight-sub').textContent = d.kpis?.weight_trend || 'openScale';
-      document.getElementById('kpi-kfa').textContent = d.kpis?.kfa ? d.kpis.kfa + ' %' : '–';
-      document.getElementById('kpi-kfa-sub').textContent = d.kpis?.kfa_trend || 'openScale';
-      document.getElementById('kpi-hr').textContent = d.kpis?.hr_hrv || '–';
-      document.getElementById('kpi-hr-sub').textContent = d.kpis?.hr_note || 'Garmin';
 
-      document.getElementById('coach-summary').textContent = d.coach_summary || 'Keine Zusammenfassung verfügbar.';
-      renderChecklist(d.checklist || [], d.date || 'today');
+      // Hero Ring
+      const score = Number(d.hero?.score) || 0;
+      document.getElementById('hero-score').textContent = score || '–';
+      document.getElementById('hero-badge').textContent = d.hero?.badge || 'Sleep Score';
+      document.getElementById('hero-title').textContent = d.hero?.title || 'Tages-Regeneration';
+      document.getElementById('hero-text').textContent = d.hero?.summary || '–';
+      const offset = 289 - (289 * Math.max(0, Math.min(100, score)) / 100);
+      setTimeout(() => { document.getElementById('ring-progress').style.strokeDashoffset = offset; }, 80);
 
-      const s = d.sleep_details || {};
-      document.getElementById('sleep-details').innerHTML =
-        row('Schlafenszeit', s.time_range) +
-        row('Dauer', s.duration) +
-        row('Qualität / Rating', s.rating) +
-        row('Tiefschlaf', s.deep_sleep) +
-        row('Schnarchen', s.snore) +
-        row('Atem-Events / Aussetzer', s.events);
+      // Schlaf-Check
+      const s = d.sleep || {};
+      document.getElementById('s-duration').textContent = s.duration || '–';
+      document.getElementById('s-range').textContent = s.time_range || '–';
+      document.getElementById('s-rating').textContent = s.rating || '–';
+      const deepPct = Number(s.deep_sleep_pct) || 0;
+      document.getElementById('s-deep-lbl').textContent = s.deep_sleep_label || `${deepPct} %`;
+      document.getElementById('s-deep-bar').style.width = Math.min(100, (deepPct / 40) * 100) + '%';
+      document.getElementById('s-awake').textContent = s.interruptions || '–';
+      document.getElementById('s-awake-hint').textContent = s.interruptions_note || '';
+      document.getElementById('s-snore').textContent = s.snore || '–';
+      document.getElementById('s-snore-hint').textContent = s.snore_note || '';
+      document.getElementById('s-events').textContent = s.breathing_events || '–';
+      document.getElementById('s-events-badge').textContent = s.events_badge || 'Unbedenklich';
 
-      const g = d.garmin_details || {};
-      document.getElementById('garmin-details').innerHTML =
-        row('Ruhepuls', g.resting_hr) +
-        row('HFV (HRV)', g.hrv) +
-        row('Schlaf-Score', g.sleep_score) +
-        row('Atemfrequenz', g.respiration) +
-        row('SpO₂', g.spo2);
+      // Vitalwerte (Garmin)
+      const g = d.garmin || {};
+      document.getElementById('g-status').textContent = g.status_pill || 'Garmin / Intervals';
+      document.getElementById('g-rhr').innerHTML = g.resting_hr ? `${g.resting_hr}<span class="kpi-unit">bpm</span>` : '–';
+      document.getElementById('g-hrv').innerHTML = g.hrv ? `${g.hrv}<span class="kpi-unit">ms</span>` : '–';
+      document.getElementById('g-hrv-note').textContent = g.hrv_note || 'Warte auf Sync';
+      document.getElementById('g-spo2').innerHTML = g.spo2 ? `${g.spo2}<span class="kpi-unit">%</span>` : '–';
+      document.getElementById('g-score').innerHTML = g.sleep_score ? `${g.sleep_score}<span class="kpi-unit">/ 100</span>` : '–';
+      document.getElementById('g-score-note').textContent = g.score_note || 'Garmin Sleep Score';
 
+      // Körper & Form
+      const b = d.body || {};
       const latest = (d.openscale_history && d.openscale_history[0]) || {};
-      const currentW = latest.weight || 85.0;
-      const startW = 88.0;
-      const targetW = 75.0;
-      const pct = Math.max(0, Math.min(100, Math.round(((startW - currentW) / (startW - targetW)) * 100)));
-      document.getElementById('prog-current').textContent = `Aktuell: ${currentW} kg`;
-      document.getElementById('prog-left').textContent = `Noch ${(currentW - targetW).toFixed(1)} kg bis Ziel`;
-      document.getElementById('prog-fill').style.width = pct + '%';
+      const w = latest.weight ?? b.weight;
+      const kfa = latest.body_fat ?? b.kfa;
+      const mus = latest.muscle ?? b.muscle;
+      const wat = latest.water ?? b.water;
 
-      document.getElementById('body-details').innerHTML =
-        row('Letzte Messung', latest.datum) +
-        row('Gewicht', latest.weight ? latest.weight + ' kg' : '–') +
-        row('Körperfett (KFA)', latest.body_fat ? latest.body_fat + ' %' : '–') +
-        row('Muskelmasse', latest.muscle ? latest.muscle + ' %' : '–') +
-        row('Wasseranteil', latest.water ? latest.water + ' %' : '–') +
-        row('Knochenmasse', latest.bone ? latest.bone + ' kg' : '–') +
-        row('BMI', latest.bmi);
+      document.getElementById('b-date').textContent = 'openScale • ' + (latest.datum ? latest.datum.slice(8,10) + '.' + latest.datum.slice(5,7) + '.' : 'aktuell');
+      document.getElementById('b-weight').innerHTML = w ? `${String(w).replace('.', ',')}<span class="kpi-unit">kg</span>` : '–';
+      document.getElementById('b-weight-tr').textContent = b.weight_trend || 'stabil';
+      document.getElementById('b-kfa').innerHTML = kfa ? `${String(kfa).replace('.', ',')}<span class="kpi-unit">%</span>` : '–';
+      document.getElementById('b-kfa-tr').textContent = b.kfa_trend || 'stabil';
+      document.getElementById('b-muscle').innerHTML = mus ? `${String(mus).replace('.', ',')}<span class="kpi-unit">%</span>` : '–';
+      document.getElementById('b-muscle-tr').textContent = b.muscle_trend || 'stabil';
+      document.getElementById('b-water').innerHTML = wat ? `${String(wat).replace('.', ',')}<span class="kpi-unit">%</span>` : '–';
+      document.getElementById('b-water-tr').textContent = b.water_note || 'Hydriert';
+
+      // Ziel April 2027
+      if (w) {
+        const startW = 88.0, targetW = 75.0;
+        const left = Math.max(0, w - targetW).toFixed(1).replace('.', ',');
+        const pct = Math.max(5, Math.min(100, Math.round(((startW - w) / (startW - targetW)) * 100)));
+        document.getElementById('goal-left').textContent = `Noch ${left} kg`;
+        document.getElementById('goal-curr').textContent = `${String(w).replace('.', ',')} kg`;
+        document.getElementById('goal-fill').style.width = pct + '%';
+      }
+
+      // Kompakter Coach & Checkliste
+      document.getElementById('coach-text').textContent = d.coach?.summary || '–';
+      renderChecklist(d.coach?.checklist || [], d.date || 'today');
 
       document.getElementById('loading').style.display = 'none';
       document.getElementById('login-screen').style.display = 'none';
@@ -499,9 +873,7 @@
       errEl.textContent = '';
       try {
         const data = await decryptPayload(rawPayload, pw);
-        if (document.getElementById('remember-pw').checked) {
-          localStorage.setItem('dashboard_pw', pw);
-        }
+        if (document.getElementById('remember-pw').checked) localStorage.setItem('dashboard_pw', pw);
         renderApp(data);
       } catch {
         errEl.textContent = '❌ Falsches Passwort – bitte nochmal versuchen.';
@@ -511,32 +883,20 @@
     async function init() {
       try {
         const res = await fetch('data.json?v=' + Date.now());
-        if (!res.ok) throw new Error('Noch keine data.json');
+        if (!res.ok) throw new Error();
         rawPayload = await res.json();
-
-        if (!rawPayload.encrypted) {
-          renderApp(rawPayload);
-          return;
-        }
-
+        if (!rawPayload.encrypted) { renderApp(rawPayload); return; }
         const savedPw = localStorage.getItem('dashboard_pw');
         if (savedPw) {
-          try {
-            const data = await decryptPayload(rawPayload, savedPw);
-            renderApp(data);
-            return;
-          } catch {
-            localStorage.removeItem('dashboard_pw');
-          }
+          try { renderApp(await decryptPayload(rawPayload, savedPw)); return; }
+          catch { localStorage.removeItem('dashboard_pw'); }
         }
-
         document.getElementById('loading').style.display = 'none';
         document.getElementById('login-screen').style.display = 'block';
       } catch {
         document.getElementById('loading').textContent = '⚠️ Noch keine Daten vorhanden. Tippe einmal auf deinen Morgen-Briefing-Button!';
       }
     }
-
     init();
   </script>
 </body>
