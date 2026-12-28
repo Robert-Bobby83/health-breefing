@@ -81,20 +81,12 @@ def format_ts(ts):
         return datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d %H:%M")
     return str(ts)
 
-def find_col(cols, candidates):
-    lower_map = {c.lower(): c for c in cols}
-    for cand in candidates:
-        if cand.lower() in lower_map:
-            return lower_map[cand.lower()]
-    return None
-
 def parse_openscale_zip(zip_bytes):
     with tempfile.TemporaryDirectory() as tmpdir:
         with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
             names = zf.namelist()
             zf.extractall(tmpdir)
 
-        # Haupt-DB-Datei finden (keine -wal / -shm Dateien)
         db_candidates = [
             n for n in names
             if not n.endswith("/")
@@ -108,72 +100,29 @@ def parse_openscale_zip(zip_bytes):
         conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
-        tables = {r[0].lower(): r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+
+        type_map = {}
+        for tr in cur.execute("SELECT id, identity, name FROM MeasurementType").fetchall():
+            tkey = (tr["identity"] or tr["name"] or str(tr["id"])).upper()
+            type_map[tr["id"]] = tkey
+
+        m_rows = cur.execute("SELECT id, timestamp FROM Measurement ORDER BY timestamp DESC LIMIT 14").fetchall()
         results = []
-
-        # Schema A: Klassisches openScale (scaleMeasurements)
-        if "scalemeasurements" in tables:
-            tbl = tables["scalemeasurements"]
-            rows = cur.execute(f"SELECT * FROM '{tbl}' ORDER BY datetime DESC LIMIT 14").fetchall()
-            for r in rows:
-                d = dict(r)
-                item = {"datum": format_ts(d.get("datetime"))}
-                for k, label in [
-                    ("weight", "gewicht_kg"), ("fat", "kfa_prozent"),
-                    ("water", "wasser_prozent"), ("muscle", "muskeln_prozent"),
-                    ("bone", "knochen_kg"), ("lbm", "lbm_kg"), ("bmi", "bmi")
-                ]:
-                    val = d.get(k)
-                    if val is not None and val != 0:
-                        item[label] = round(float(val), 2)
+        for mr in m_rows:
+            item = {"datum": format_ts(mr["timestamp"])}
+            v_rows = cur.execute(
+                "SELECT typeId, floatValue, intValue FROM MeasurementValue WHERE measurementId = ?",
+                (mr["id"],)
+            ).fetchall()
+            for vr in v_rows:
+                tkey = type_map.get(vr["typeId"], "")
+                val = vr["floatValue"] if vr["floatValue"] is not None else vr["intValue"]
+                if val is not None and val != 0:
+                    clean_key = tkey.replace("BUILTIN.", "")
+                    if clean_key in ("WEIGHT", "BODY_FAT", "WATER", "MUSCLE", "BONE", "BMI", "LBM", "VISCERAL_FAT"):
+                        item[clean_key.lower()] = round(float(val), 2)
+            if len(item) > 1:
                 results.append(item)
-
-        # Schema B: Neues openScale 3.x (flexibel für Singular/Plural & Unterstriche)
-        else:
-            m_tbl = next((v for k, v in tables.items() if k in ("measurement", "measurements")), None)
-            v_tbl = next((v for k, v in tables.items() if k in ("measurementvalue", "measurement_value", "measurementvalues", "measurement_values")), None)
-            t_tbl = next((v for k, v in tables.items() if k in ("measurementtype", "measurement_type", "measurementtypes", "measurement_types")), None)
-
-            if m_tbl and v_tbl and t_tbl:
-                t_cols = [r[1] for r in cur.execute(f"PRAGMA table_info('{t_tbl}')").fetchall()]
-                t_id_col = find_col(t_cols, ["id", "typeId", "type_id"])
-                t_key_col = find_col(t_cols, ["key", "name", "typeKey", "type_key"])
-
-                type_map = {}
-                for tr in cur.execute(f"SELECT * FROM '{t_tbl}'").fetchall():
-                    td = dict(tr)
-                    type_map[td.get(t_id_col)] = str(td.get(t_key_col) or td.get(t_id_col)).upper()
-
-                m_cols = [r[1] for r in cur.execute(f"PRAGMA table_info('{m_tbl}')").fetchall()]
-                m_id_col = find_col(m_cols, ["id", "measurementId", "measurement_id"])
-                m_ts_col = find_col(m_cols, ["timestamp", "datetime", "date", "time"])
-
-                v_cols = [r[1] for r in cur.execute(f"PRAGMA table_info('{v_tbl}')").fetchall()]
-                v_mid_col = find_col(v_cols, ["measurementId", "measurement_id"])
-                v_tid_col = find_col(v_cols, ["typeId", "type_id"])
-                v_fval_col = find_col(v_cols, ["floatValue", "float_value", "value"])
-                v_ival_col = find_col(v_cols, ["intValue", "int_value"])
-
-                m_rows = cur.execute(f"SELECT * FROM '{m_tbl}' ORDER BY \"{m_ts_col}\" DESC LIMIT 14").fetchall()
-                for mr in m_rows:
-                    md = dict(mr)
-                    mid = md.get(m_id_col)
-                    item = {"datum": format_ts(md.get(m_ts_col))}
-                    v_rows = cur.execute(f"SELECT * FROM '{v_tbl}' WHERE \"{v_mid_col}\" = ?", (mid,)).fetchall()
-                    for vr in v_rows:
-                        vd = dict(vr)
-                        tkey = type_map.get(vd.get(v_tid_col), "")
-                        val = vd.get(v_fval_col) if v_fval_col else None
-                        if val is None and v_ival_col:
-                            val = vd.get(v_ival_col)
-                        if val is not None and val != 0:
-                            if any(x in tkey for x in ("WEIGHT", "FAT", "WATER", "MUSCLE", "BONE", "BMI", "LBM", "VISCERAL")):
-                                item[tkey.lower()] = round(float(val), 2)
-                    if len(item) > 1:
-                        results.append(item)
-            else:
-                conn.close()
-                return {"hinweis": f"Unbekanntes DB-Schema. ZIP: {names} | Tabellen: {list(tables.values())}"}
 
         conn.close()
         return results
