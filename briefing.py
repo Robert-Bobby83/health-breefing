@@ -74,12 +74,38 @@ if sleep_android_url:
         sleep_android_data = {"hinweis": f"Abruf fehlgeschlagen: {e}"}
 
 # 4c. Waagen-Daten aus openScale (Google Drive Backup-ZIP) abrufen
-def parse_openscale_db(db_bytes):
-    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-        tmp.write(db_bytes)
-        tmp_path = tmp.name
-    try:
-        conn = sqlite3.connect(tmp_path)
+def format_ts(ts):
+    if isinstance(ts, (int, float)):
+        if ts > 1e11:
+            return datetime.fromtimestamp(ts / 1000, tz).strftime("%Y-%m-%d %H:%M")
+        return datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d %H:%M")
+    return str(ts)
+
+def find_col(cols, candidates):
+    lower_map = {c.lower(): c for c in cols}
+    for cand in candidates:
+        if cand.lower() in lower_map:
+            return lower_map[cand.lower()]
+    return None
+
+def parse_openscale_zip(zip_bytes):
+    with tempfile.TemporaryDirectory() as tmpdir:
+        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+            names = zf.namelist()
+            zf.extractall(tmpdir)
+
+        # Haupt-DB-Datei finden (keine -wal / -shm Dateien)
+        db_candidates = [
+            n for n in names
+            if not n.endswith("/")
+            and not n.lower().endswith(("-wal", "-shm", "-journal", ".txt", ".json"))
+        ]
+        db_rel = next((n for n in db_candidates if n.lower().endswith(".db")), db_candidates[0] if db_candidates else None)
+        if not db_rel:
+            return {"hinweis": f"Keine DB im ZIP gefunden. Inhalt: {names}"}
+
+        db_path = os.path.join(tmpdir, db_rel)
+        conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
         tables = {r[0].lower(): r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
@@ -88,17 +114,10 @@ def parse_openscale_db(db_bytes):
         # Schema A: Klassisches openScale (scaleMeasurements)
         if "scalemeasurements" in tables:
             tbl = tables["scalemeasurements"]
-            rows = cur.execute(f"SELECT * FROM {tbl} ORDER BY datetime DESC LIMIT 14").fetchall()
+            rows = cur.execute(f"SELECT * FROM '{tbl}' ORDER BY datetime DESC LIMIT 14").fetchall()
             for r in rows:
                 d = dict(r)
-                ts = d.get("datetime")
-                if isinstance(ts, (int, float)) and ts > 1e11:
-                    dt_str = datetime.fromtimestamp(ts / 1000, tz).strftime("%Y-%m-%d %H:%M")
-                elif isinstance(ts, (int, float)):
-                    dt_str = datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d %H:%M")
-                else:
-                    dt_str = str(ts)
-                item = {"datum": dt_str}
+                item = {"datum": format_ts(d.get("datetime"))}
                 for k, label in [
                     ("weight", "gewicht_kg"), ("fat", "kfa_prozent"),
                     ("water", "wasser_prozent"), ("muscle", "muskeln_prozent"),
@@ -109,52 +128,55 @@ def parse_openscale_db(db_bytes):
                         item[label] = round(float(val), 2)
                 results.append(item)
 
-        # Schema B: Neues openScale 3.x (Measurement + MeasurementValue + MeasurementType)
-        elif "measurement" in tables and "measurementvalue" in tables and "measurementtype" in tables:
-            m_tbl = tables["measurement"]
-            v_tbl = tables["measurementvalue"]
-            t_tbl = tables["measurementtype"]
-
-            type_rows = cur.execute(f"SELECT * FROM {t_tbl}").fetchall()
-            type_map = {}
-            for tr in type_rows:
-                td = dict(tr)
-                tid = td.get("id")
-                tname = td.get("key") or td.get("name") or str(tid)
-                type_map[tid] = str(tname).upper()
-
-            m_rows = cur.execute(f"SELECT * FROM {m_tbl} ORDER BY timestamp DESC LIMIT 14").fetchall()
-            for mr in m_rows:
-                md = dict(mr)
-                mid = md.get("id")
-                ts = md.get("timestamp")
-                if isinstance(ts, (int, float)) and ts > 1e11:
-                    dt_str = datetime.fromtimestamp(ts / 1000, tz).strftime("%Y-%m-%d %H:%M")
-                elif isinstance(ts, (int, float)):
-                    dt_str = datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d %H:%M")
-                else:
-                    dt_str = str(ts)
-                item = {"datum": dt_str}
-                v_rows = cur.execute(f"SELECT * FROM {v_tbl} WHERE measurementId = ?", (mid,)).fetchall()
-                for vr in v_rows:
-                    vd = dict(vr)
-                    tkey = type_map.get(vd.get("typeId"), "")
-                    val = vd.get("floatValue")
-                    if val is None:
-                        val = vd.get("intValue")
-                    if val is not None and val != 0:
-                        if tkey in ("WEIGHT", "BODY_FAT", "WATER", "MUSCLE", "BONE", "BMI", "LBM", "VISCERAL_FAT"):
-                            item[tkey.lower()] = round(float(val), 2)
-                if len(item) > 1:
-                    results.append(item)
+        # Schema B: Neues openScale 3.x (flexibel für Singular/Plural & Unterstriche)
         else:
-            return {"hinweis": f"Unbekanntes DB-Schema. Tabellen: {list(tables.values())}"}
+            m_tbl = next((v for k, v in tables.items() if k in ("measurement", "measurements")), None)
+            v_tbl = next((v for k, v in tables.items() if k in ("measurementvalue", "measurement_value", "measurementvalues", "measurement_values")), None)
+            t_tbl = next((v for k, v in tables.items() if k in ("measurementtype", "measurement_type", "measurementtypes", "measurement_types")), None)
+
+            if m_tbl and v_tbl and t_tbl:
+                t_cols = [r[1] for r in cur.execute(f"PRAGMA table_info('{t_tbl}')").fetchall()]
+                t_id_col = find_col(t_cols, ["id", "typeId", "type_id"])
+                t_key_col = find_col(t_cols, ["key", "name", "typeKey", "type_key"])
+
+                type_map = {}
+                for tr in cur.execute(f"SELECT * FROM '{t_tbl}'").fetchall():
+                    td = dict(tr)
+                    type_map[td.get(t_id_col)] = str(td.get(t_key_col) or td.get(t_id_col)).upper()
+
+                m_cols = [r[1] for r in cur.execute(f"PRAGMA table_info('{m_tbl}')").fetchall()]
+                m_id_col = find_col(m_cols, ["id", "measurementId", "measurement_id"])
+                m_ts_col = find_col(m_cols, ["timestamp", "datetime", "date", "time"])
+
+                v_cols = [r[1] for r in cur.execute(f"PRAGMA table_info('{v_tbl}')").fetchall()]
+                v_mid_col = find_col(v_cols, ["measurementId", "measurement_id"])
+                v_tid_col = find_col(v_cols, ["typeId", "type_id"])
+                v_fval_col = find_col(v_cols, ["floatValue", "float_value", "value"])
+                v_ival_col = find_col(v_cols, ["intValue", "int_value"])
+
+                m_rows = cur.execute(f"SELECT * FROM '{m_tbl}' ORDER BY \"{m_ts_col}\" DESC LIMIT 14").fetchall()
+                for mr in m_rows:
+                    md = dict(mr)
+                    mid = md.get(m_id_col)
+                    item = {"datum": format_ts(md.get(m_ts_col))}
+                    v_rows = cur.execute(f"SELECT * FROM '{v_tbl}' WHERE \"{v_mid_col}\" = ?", (mid,)).fetchall()
+                    for vr in v_rows:
+                        vd = dict(vr)
+                        tkey = type_map.get(vd.get(v_tid_col), "")
+                        val = vd.get(v_fval_col) if v_fval_col else None
+                        if val is None and v_ival_col:
+                            val = vd.get(v_ival_col)
+                        if val is not None and val != 0:
+                            if any(x in tkey for x in ("WEIGHT", "FAT", "WATER", "MUSCLE", "BONE", "BMI", "LBM", "VISCERAL")):
+                                item[tkey.lower()] = round(float(val), 2)
+                    if len(item) > 1:
+                        results.append(item)
+            else:
+                conn.close()
+                return {"hinweis": f"Unbekanntes DB-Schema. ZIP: {names} | Tabellen: {list(tables.values())}"}
 
         conn.close()
         return results
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
 
 openscale_data = []
 if sleep_android_url:
@@ -166,11 +188,11 @@ if sleep_android_url:
         os_json = os_resp.json()
         if "zip_base64" in os_json:
             zip_bytes = base64.b64decode(os_json["zip_base64"])
-            with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
-                db_name = next((n for n in zf.namelist() if n.lower().endswith(".db") or "openscale" in n.lower()), zf.namelist()[0])
-                openscale_data = parse_openscale_db(zf.read(db_name))
-            count = len(openscale_data) if isinstance(openscale_data, list) else 0
-            print(f"✅ openScale Daten geladen ({count} Messungen aus {os_json.get('filename')}).")
+            openscale_data = parse_openscale_zip(zip_bytes)
+            if isinstance(openscale_data, list):
+                print(f"✅ openScale Daten geladen ({len(openscale_data)} Messungen aus {os_json.get('filename')}).")
+            else:
+                print(f"⚠️ openScale Diagnose: {openscale_data}")
         else:
             print(f"⚠️ openScale Hinweis: {os_json}")
             openscale_data = os_json
