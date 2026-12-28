@@ -3,7 +3,7 @@ name: Morgen-Briefing
 on:
   workflow_dispatch:
   schedule:
-    # Läuft täglich um 10:00 UTC (= 11:00 Uhr MEZ im Winter)
+    # 11:00 Uhr deutscher Zeit (Winterzeit = 10:00 UTC) als Sicherheitsnetz
     - cron: '0 10 * * *'
 
 permissions:
@@ -20,10 +20,10 @@ jobs:
       - name: Python einrichten
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
 
       - name: Pakete installieren
-        run: pip install requests
+        run: pip install requests cryptography
 
       - name: Briefing erstellen & an Telegram senden
         env:
@@ -33,12 +33,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SLEEP_ANDROID_URL: ${{ secrets.SLEEP_ANDROID_URL }}
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
         run: python briefing.py
 
-      - name: Status für 11-Uhr-Doppelschutz speichern
+      - name: Dashboard-Daten & Status speichern
         run: |
-          git config user.name "Briefing Bot"
-          git config user.email "bot@users.noreply.github.com"
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
           git add last_run.txt data.json
-          git diff --staged --quiet || git commit -m "Briefing gesendet"
+          git diff --staged --quiet || git commit -m "Update Health-Dashboard & Status"
           git push
