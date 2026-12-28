@@ -94,7 +94,6 @@ text_models = [
     and not any(x in m["name"].lower() for x in excluded)
 ]
 
-# Priorität: 1. Flash (ohne Lite), 2. Flash-Lite, 3. andere Text-Modelle
 preferred_models = (
     [m for m in text_models if "flash" in m.lower() and "lite" not in m.lower()]
     + [m for m in text_models if "flash" in m.lower() and "lite" in m.lower()]
@@ -129,23 +128,35 @@ for model_name in preferred_models[:4]:
 if not briefing_text:
     raise RuntimeError(f"Alle Gemini-Modelle fehlgeschlagen. Letzter Fehler: {last_error}")
 
-# 7. An Telegram senden (mit automatischem Fallback, falls Formatierung hakt)
+# 7. An Telegram senden (mit Auto-Retry + Markdown-Fallback)
 tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
-tg_resp = requests.post(
-    tg_url,
-    json={"chat_id": tg_chat_id, "text": briefing_text, "parse_mode": "Markdown"},
-    timeout=30,
-)
-if not tg_resp.ok:
-    tg_resp = requests.post(
-        tg_url,
-        json={"chat_id": tg_chat_id, "text": briefing_text},
-        timeout=30,
-    )
-    tg_resp.raise_for_status()
+tg_sent = False
+
+for attempt in range(1, 4):
+    try:
+        tg_resp = requests.post(
+            tg_url,
+            json={"chat_id": tg_chat_id, "text": briefing_text, "parse_mode": "Markdown"},
+            timeout=30,
+        )
+        if not tg_resp.ok:
+            tg_resp = requests.post(
+                tg_url,
+                json={"chat_id": tg_chat_id, "text": briefing_text},
+                timeout=30,
+            )
+            tg_resp.raise_for_status()
+        tg_sent = True
+        break
+    except requests.exceptions.RequestException as e:
+        print(f"⚠️ Telegram-Verbindungsfehler (Versuch {attempt}/3): {e}")
+        if attempt < 3:
+            time.sleep(5)
+        else:
+            raise
 
 # 8. Heutiges Datum als erledigt markieren
-with open(last_run_file, "w", encoding="utf-8") as f:
-    f.write(today_str)
-
-print("✅ Briefing erfolgreich an Telegram gesendet!")
+if tg_sent:
+    with open(last_run_file, "w", encoding="utf-8") as f:
+        f.write(today_str)
+    print("✅ Briefing erfolgreich an Telegram gesendet!")
