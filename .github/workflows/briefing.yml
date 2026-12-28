@@ -1,0 +1,43 @@
+name: Morgen-Briefing
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Läuft täglich um 10:00 UTC (= 11:00 Uhr MEZ im Winter)
+    - cron: '0 10 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  run-briefing:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pakete installieren
+        run: pip install requests
+
+      - name: Briefing erstellen & an Telegram senden
+        env:
+          INTERVALS_ATHLETE_ID: ${{ secrets.INTERVALS_ATHLETE_ID }}
+          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python briefing.py
+
+      - name: Status für 11-Uhr-Doppelschutz speichern
+        run: |
+          git config user.name "Briefing Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add last_run.txt
+          git diff --staged --quiet || git commit -m "Briefing gesendet"
+          git push
