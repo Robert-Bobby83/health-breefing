@@ -31,6 +31,55 @@
 
     .container { max-width: 680px; margin: 0 auto; }
 
+    /* Login Card */
+    .login-wrap {
+      max-width: 380px;
+      margin: 70px auto 0;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .login-wrap h1 { font-size: 1.35rem; margin-bottom: 6px; }
+    .login-wrap p { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+    .login-input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .login-input:focus { border-color: var(--accent); }
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .remember-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .login-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0f19;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .login-err { color: var(--rose); font-size: 0.82rem; margin-top: 12px; min-height: 18px; }
+
     header {
       display: flex;
       justify-content: space-between;
@@ -39,6 +88,7 @@
     }
     .title h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
     .title p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
     .badge {
       background: rgba(56, 189, 248, 0.14);
       color: var(--accent);
@@ -47,6 +97,15 @@
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
+    }
+    .lock-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
     }
 
     .tabs {
@@ -99,8 +158,6 @@
     .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
     .kpi-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 0.78rem; color: var(--green); margin-top: 4px; }
-    .kpi-sub.warn { color: var(--amber); }
-    .kpi-sub.bad { color: var(--rose); }
 
     .coach-box {
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.12));
@@ -154,15 +211,34 @@
 </head>
 <body>
   <div class="container">
-    <div id="loading" class="loading">⏳ Lade dein aktuelles Health-Dashboard …</div>
+    <div id="loading" class="loading">⏳ Lade dein Health-Dashboard …</div>
 
+    <!-- PASSWORT-TRESOR -->
+    <div id="login-screen" class="login-wrap" style="display:none;">
+      <h1>🔐 Privates Dashboard</h1>
+      <p>Deine Gesundheitsdaten sind AES-256 verschlüsselt.</p>
+      <form id="login-form">
+        <input type="password" id="pw-input" class="login-input" placeholder="Passwort eingeben" autocomplete="current-password" required />
+        <label class="remember-row">
+          <input type="checkbox" id="remember-pw" checked />
+          <span>Auf diesem Gerät merken</span>
+        </label>
+        <button type="submit" class="login-btn">Entsperren</button>
+      </form>
+      <div id="login-err" class="login-err"></div>
+    </div>
+
+    <!-- DASHBOARD -->
     <div id="app" style="display:none;">
       <header>
         <div class="title">
           <h1>☀️ Health-Dashboard</h1>
           <p id="date-label">Stand: –</p>
         </div>
-        <div class="badge" id="goal-badge">Ziel: 75 kg</div>
+        <div class="header-right">
+          <div class="badge">Ziel: 75 kg</div>
+          <button class="lock-btn" onclick="lockDashboard()" title="Sperren">🔒</button>
+        </div>
       </header>
 
       <div class="tabs">
@@ -171,7 +247,7 @@
         <button class="tab-btn" onclick="switchTab('body', this)">Körper & Trend</button>
       </div>
 
-      <!-- TAB 1: ÜBERSICHT -->
+      <!-- TAB 1 -->
       <div id="tab-overview" class="section active">
         <div class="grid-2">
           <div class="card" style="margin-bottom:0;">
@@ -207,7 +283,7 @@
         </div>
       </div>
 
-      <!-- TAB 2: SCHLAF & VITAL -->
+      <!-- TAB 2 -->
       <div id="tab-sleep" class="section">
         <div class="card">
           <h2>🌙 Schlaf-Details</h2>
@@ -219,7 +295,7 @@
         </div>
       </div>
 
-      <!-- TAB 3: KÖRPER & TREND -->
+      <!-- TAB 3 -->
       <div id="tab-body" class="section">
         <div class="card">
           <h2>🎯 Weg zum Ziel (75 kg)</h2>
@@ -253,8 +329,41 @@
   </div>
 
   <script>
+    let rawPayload = null;
     let dashboardData = null;
     let chartInstance = null;
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function decryptPayload(payload, password) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
+      );
+      const key = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: b64ToBytes(payload.salt), iterations: 100000, hash: "SHA-256" },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const decrypted = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(payload.iv) },
+        key,
+        b64ToBytes(payload.ciphertext)
+      );
+      return JSON.parse(new TextDecoder().decode(decrypted));
+    }
+
+    function lockDashboard() {
+      localStorage.removeItem('dashboard_pw');
+      location.reload();
+    }
 
     function switchTab(id, btn) {
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -327,72 +436,108 @@
       });
     }
 
-    async function loadDashboard() {
+    function renderApp(d) {
+      dashboardData = d;
+      document.getElementById('date-label').textContent = 'Stand: ' + (d.date || 'Heute');
+      document.getElementById('kpi-sleep').textContent = d.kpis?.sleep_duration || '–';
+      document.getElementById('kpi-sleep-sub').textContent = d.kpis?.sleep_note || 'Sleep as Android';
+      document.getElementById('kpi-weight').textContent = d.kpis?.weight ? d.kpis.weight + ' kg' : '–';
+      document.getElementById('kpi-weight-sub').textContent = d.kpis?.weight_trend || 'openScale';
+      document.getElementById('kpi-kfa').textContent = d.kpis?.kfa ? d.kpis.kfa + ' %' : '–';
+      document.getElementById('kpi-kfa-sub').textContent = d.kpis?.kfa_trend || 'openScale';
+      document.getElementById('kpi-hr').textContent = d.kpis?.hr_hrv || '–';
+      document.getElementById('kpi-hr-sub').textContent = d.kpis?.hr_note || 'Garmin';
+
+      document.getElementById('coach-summary').textContent = d.coach_summary || 'Keine Zusammenfassung verfügbar.';
+      renderChecklist(d.checklist || [], d.date || 'today');
+
+      const s = d.sleep_details || {};
+      document.getElementById('sleep-details').innerHTML =
+        row('Schlafenszeit', s.time_range) +
+        row('Dauer', s.duration) +
+        row('Qualität / Rating', s.rating) +
+        row('Tiefschlaf', s.deep_sleep) +
+        row('Schnarchen', s.snore) +
+        row('Atem-Events / Aussetzer', s.events);
+
+      const g = d.garmin_details || {};
+      document.getElementById('garmin-details').innerHTML =
+        row('Ruhepuls', g.resting_hr) +
+        row('HFV (HRV)', g.hrv) +
+        row('Schlaf-Score', g.sleep_score) +
+        row('Atemfrequenz', g.respiration) +
+        row('SpO₂', g.spo2);
+
+      const latest = (d.openscale_history && d.openscale_history[0]) || {};
+      const currentW = latest.weight || 85.0;
+      const startW = 88.0;
+      const targetW = 75.0;
+      const pct = Math.max(0, Math.min(100, Math.round(((startW - currentW) / (startW - targetW)) * 100)));
+      document.getElementById('prog-current').textContent = `Aktuell: ${currentW} kg`;
+      document.getElementById('prog-left').textContent = `Noch ${(currentW - targetW).toFixed(1)} kg bis Ziel`;
+      document.getElementById('prog-fill').style.width = pct + '%';
+
+      document.getElementById('body-details').innerHTML =
+        row('Letzte Messung', latest.datum) +
+        row('Gewicht', latest.weight ? latest.weight + ' kg' : '–') +
+        row('Körperfett (KFA)', latest.body_fat ? latest.body_fat + ' %' : '–') +
+        row('Muskelmasse', latest.muscle ? latest.muscle + ' %' : '–') +
+        row('Wasseranteil', latest.water ? latest.water + ' %' : '–') +
+        row('Knochenmasse', latest.bone ? latest.bone + ' kg' : '–') +
+        row('BMI', latest.bmi);
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      renderChart('weight');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById('pw-input').value;
+      const errEl = document.getElementById('login-err');
+      errEl.textContent = '';
+      try {
+        const data = await decryptPayload(rawPayload, pw);
+        if (document.getElementById('remember-pw').checked) {
+          localStorage.setItem('dashboard_pw', pw);
+        }
+        renderApp(data);
+      } catch {
+        errEl.textContent = '❌ Falsches Passwort – bitte nochmal versuchen.';
+      }
+    });
+
+    async function init() {
       try {
         const res = await fetch('data.json?v=' + Date.now());
-        if (!res.ok) throw new Error('Noch keine data.json vorhanden');
-        dashboardData = await res.json();
-        const d = dashboardData;
+        if (!res.ok) throw new Error('Noch keine data.json');
+        rawPayload = await res.json();
 
-        document.getElementById('date-label').textContent = 'Stand: ' + (d.date || 'Heute');
-        document.getElementById('kpi-sleep').textContent = d.kpis?.sleep_duration || '–';
-        document.getElementById('kpi-sleep-sub').textContent = d.kpis?.sleep_note || 'Sleep as Android';
-        document.getElementById('kpi-weight').textContent = d.kpis?.weight ? d.kpis.weight + ' kg' : '–';
-        document.getElementById('kpi-weight-sub').textContent = d.kpis?.weight_trend || 'openScale';
-        document.getElementById('kpi-kfa').textContent = d.kpis?.kfa ? d.kpis.kfa + ' %' : '–';
-        document.getElementById('kpi-kfa-sub').textContent = d.kpis?.kfa_trend || 'openScale';
-        document.getElementById('kpi-hr').textContent = d.kpis?.hr_hrv || '–';
-        document.getElementById('kpi-hr-sub').textContent = d.kpis?.hr_note || 'Garmin';
+        if (!rawPayload.encrypted) {
+          renderApp(rawPayload);
+          return;
+        }
 
-        document.getElementById('coach-summary').textContent = d.coach_summary || 'Keine Zusammenfassung verfügbar.';
-        renderChecklist(d.checklist || [], d.date || 'today');
-
-        // Schlaf & Garmin
-        const s = d.sleep_details || {};
-        document.getElementById('sleep-details').innerHTML =
-          row('Schlafenszeit', s.time_range) +
-          row('Dauer', s.duration) +
-          row('Qualität / Rating', s.rating) +
-          row('Tiefschlaf', s.deep_sleep) +
-          row('Schnarchen', s.snore) +
-          row('Atem-Events / Aussetzer', s.events);
-
-        const g = d.garmin_details || {};
-        document.getElementById('garmin-details').innerHTML =
-          row('Ruhepuls', g.resting_hr) +
-          row('HFV (HRV)', g.hrv) +
-          row('Schlaf-Score', g.sleep_score) +
-          row('Atemfrequenz', g.respiration) +
-          row('SpO₂', g.spo2);
-
-        // Körper & Ziel
-        const latest = (d.openscale_history && d.openscale_history[0]) || {};
-        const currentW = latest.weight || 85.0;
-        const startW = 88.0;
-        const targetW = 75.0;
-        const pct = Math.max(0, Math.min(100, Math.round(((startW - currentW) / (startW - targetW)) * 100)));
-        document.getElementById('prog-current').textContent = `Aktuell: ${currentW} kg`;
-        document.getElementById('prog-left').textContent = `Noch ${(currentW - targetW).toFixed(1)} kg bis Ziel`;
-        document.getElementById('prog-fill').style.width = pct + '%';
-
-        document.getElementById('body-details').innerHTML =
-          row('Letzte Messung', latest.datum) +
-          row('Gewicht', latest.weight ? latest.weight + ' kg' : '–') +
-          row('Körperfett (KFA)', latest.body_fat ? latest.body_fat + ' %' : '–') +
-          row('Muskelmasse', latest.muscle ? latest.muscle + ' %' : '–') +
-          row('Wasseranteil', latest.water ? latest.water + ' %' : '–') +
-          row('Knochenmasse', latest.bone ? latest.bone + ' kg' : '–') +
-          row('BMI', latest.bmi);
+        const savedPw = localStorage.getItem('dashboard_pw');
+        if (savedPw) {
+          try {
+            const data = await decryptPayload(rawPayload, savedPw);
+            renderApp(data);
+            return;
+          } catch {
+            localStorage.removeItem('dashboard_pw');
+          }
+        }
 
         document.getElementById('loading').style.display = 'none';
-        document.getElementById('app').style.display = 'block';
-        renderChart('weight');
-      } catch (err) {
-        document.getElementById('loading').textContent = '⚠️ Noch keine Daten vorhanden. Starte einmal deinen Morgen-Briefing-Workflow!';
+        document.getElementById('login-screen').style.display = 'block';
+      } catch {
+        document.getElementById('loading').textContent = '⚠️ Noch keine Daten vorhanden. Tippe einmal auf deinen Morgen-Briefing-Button!';
       }
     }
 
-    loadDashboard();
+    init();
   </script>
 </body>
 </html>
