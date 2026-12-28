@@ -112,7 +112,7 @@ def parse_openscale_zip(zip_bytes):
             tkey = (tr["identity"] or tr["name"] or str(tr["id"])).upper()
             type_map[tr["id"]] = tkey
 
-        m_rows = cur.execute("SELECT id, timestamp FROM Measurement ORDER BY timestamp DESC LIMIT 14").fetchall()
+        m_rows = cur.execute("SELECT id, timestamp FROM Measurement ORDER BY timestamp DESC LIMIT 20").fetchall()
         results = []
         for mr in m_rows:
             item = {"datum": format_ts(mr["timestamp"])}
@@ -156,38 +156,54 @@ json_instructions = """
 WICHTIG: Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt (ohne Markdown-Codeblöcke, ohne Text davor oder danach) in exakt diesem Format:
 {
   "date": "DD.MM.YYYY",
-  "kpis": {
-    "sleep_duration": "z.B. 7h 53m",
-    "sleep_note": "kurzer Status z.B. Stabil · 20% Tiefschlaf",
-    "weight": 85.2,
-    "weight_trend": "z.B. +0,7 kg vs. 22.12.",
-    "kfa": 23.4,
-    "kfa_trend": "z.B. +0,6 % vs. Vorwoche",
-    "hr_hrv": "z.B. 52 bpm / 64 ms oder Warte auf Garmin",
-    "hr_note": "kurze Einordnung"
+  "hero": {
+    "score": 82,
+    "badge": "Solide Basis",
+    "title": "Sleep Score",
+    "summary": "Maximal 2 kurze, knackige Sätze zur heutigen Schlafqualität & Erholung."
   },
-  "coach_summary": "Deine motivierende, knackige Coach-Analyse in 4-6 Sätzen (Ziel: 75 kg bis FIBO April 2027, Alter 43, Muskelmasse in % beachten).",
-  "checklist": [
-    "Konkreter Tipp 1 für heute (z.B. Schlafenszeit-Ziel)",
-    "Konkreter Tipp 2 für heute (z.B. Ernährung / Protein)",
-    "Konkreter Tipp 3 für heute (z.B. Training / Regeneration)"
-  ],
-  "sleep_details": {
-    "time_range": "z.B. 01:07 – 09:01 Uhr",
-    "duration": "z.B. 7h 53m",
-    "rating": "z.B. 3.8 / 5 ⭐",
-    "deep_sleep": "z.B. 20 %",
-    "snore": "z.B. 38,5 Min.",
-    "events": "z.B. 3 kurze Aussetzer"
+  "sleep": {
+    "duration": "7h 53m",
+    "time_range": "01:07 – 09:01 Uhr",
+    "rating": "3,8 / 5 ★",
+    "deep_sleep_pct": 20,
+    "deep_sleep_label": "20 % (~1h 33m)",
+    "interruptions": "2 kurze Wachphasen",
+    "interruptions_note": "Ruhiger Verlauf",
+    "snore": "38,5 Min.",
+    "snore_note": "16 Episoden erkannt",
+    "breathing_events": "13–14 / Min. • 3 Events",
+    "events_badge": "RDI 1.0/h • Unbedenklich"
   },
-  "garmin_details": {
-    "resting_hr": "z.B. 52 bpm oder –",
-    "hrv": "z.B. 64 ms oder –",
-    "sleep_score": "z.B. 82 oder –",
-    "respiration": "z.B. 13.5 / Min oder –",
-    "spo2": "z.B. 97 % oder –"
+  "garmin": {
+    "status_pill": "Garmin • Live" oder "Warte auf Garmin-Sync",
+    "resting_hr": 54 oder null,
+    "hrv": 62 oder null,
+    "hrv_note": "Ausgeglichen" oder "Warte auf Sync",
+    "spo2": 97 oder null,
+    "sleep_score": 82 oder null,
+    "score_note": "Gute Erholung" oder "Warte auf Sync"
+  },
+  "body": {
+    "weight_trend": "↑ +0,7 kg",
+    "kfa_trend": "↑ +0,6 %",
+    "muscle_trend": "↓ -0,3 %",
+    "water_note": "Hydriert"
+  },
+  "coach": {
+    "summary": "Sehr kompakte Einordnung in maximal 2–3 kurzen Sätzen (Ziel: 75 kg bis April 2027, Fettabbau bei Muskelerhalt).",
+    "checklist": [
+      "Spätestens um 23:30 Uhr ins Bett (Ziel: 8h)",
+      "Konkreter Ernährungstipp (z.B. 180g Protein heute)",
+      "Konkreter Bewegungs-/Trainingstipp",
+      "Letzte Mahlzeit 3h vor dem Schlafen"
+    ]
   }
 }
+
+REGEL FÜR hero.score:
+- Wenn in den Garmin-Daten ein aktueller "schlaf_score" (sleepScore) für heute vorhanden ist, nimm EXAKT diesen Wert für hero.score!
+- Wenn noch kein Garmin-Score vorhanden ist, berechne einen realistischen Sleep Score (0-100) aus den Sleep-as-Android-Daten (Dauer, Tiefschlaf %, Qualität, Einschlafzeit).
 """
 
 full_prompt = (
