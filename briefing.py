@@ -4,12 +4,14 @@ import re
 import json
 import time
 import base64
+import hashlib
 import zipfile
 import sqlite3
 import tempfile
 import requests
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 # 1. Aktuelles deutsches Datum bestimmen
 tz = ZoneInfo("Europe/Berlin")
@@ -34,6 +36,7 @@ gemini_key = os.environ["GEMINI_API_KEY"].strip()
 tg_token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
 tg_chat_id = os.environ["TELEGRAM_CHAT_ID"].strip()
 sleep_android_url = os.environ.get("SLEEP_ANDROID_URL", "").strip()
+dashboard_password = os.environ["DASHBOARD_PASSWORD"].strip()
 
 DASHBOARD_URL = "https://robert-bobby83.github.io/health-breefing/"
 
@@ -238,14 +241,26 @@ for model_name in preferred_models[:4]:
 if not raw_text:
     raise RuntimeError(f"Alle Gemini-Modelle fehlgeschlagen: {last_error}")
 
-# JSON sauber extrahieren und mit echten openScale-Verlaufsdaten anreichern
+# JSON sauber extrahieren und mit AES-256-GCM verschlüsseln
 clean_json_str = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE | re.MULTILINE)
 dashboard_data = json.loads(clean_json_str)
 dashboard_data["openscale_history"] = openscale_data if isinstance(openscale_data, list) else []
 
+salt = os.urandom(16)
+iv = os.urandom(12)
+key = hashlib.pbkdf2_hmac("sha256", dashboard_password.encode("utf-8"), salt, 100000, dklen=32)
+ciphertext = AESGCM(key).encrypt(iv, json.dumps(dashboard_data, ensure_ascii=False).encode("utf-8"), None)
+
+encrypted_payload = {
+    "encrypted": True,
+    "salt": base64.b64encode(salt).decode("ascii"),
+    "iv": base64.b64encode(iv).decode("ascii"),
+    "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
+}
+
 with open("data.json", "w", encoding="utf-8") as f:
-    json.dump(dashboard_data, f, ensure_ascii=False, indent=2)
-print("✅ data.json erfolgreich gespeichert!")
+    json.dump(encrypted_payload, f, indent=2)
+print("🔐 data.json erfolgreich AES-256 verschlüsselt & gespeichert!")
 
 # 6. Kurzen Telegram-Ping mit Direkt-Button senden
 tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
@@ -255,7 +270,7 @@ tg_payload = {
     "text": f"☀️ <b>Dein Health-Dashboard für heute ({today.strftime('%d.%m.%Y')}) ist bereit!</b>",
     "parse_mode": "HTML",
     "reply_markup": {
-        "inline_keyboard": [[{"text": "📊 Dashboard öffnen", "url": live_link}]]
+        "inline_keyboard": [[{"text": "🔐 Dashboard öffnen", "url": live_link}]]
     }
 }
 
