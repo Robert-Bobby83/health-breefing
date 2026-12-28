@@ -66,15 +66,22 @@ full_prompt = (
     f"{json.dumps(cleaned_days, ensure_ascii=False, indent=2)}"
 )
 
-# 6. Gemini API aufrufen (sucht automatisch ein verfügbares Flash-Modell)
+# 6. Gemini API aufrufen (sucht automatisch ein echtes Text-Flash-Modell)
 models_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}"
 m_resp = requests.get(models_url, timeout=30)
 m_resp.raise_for_status()
 models = m_resp.json().get("models", [])
 
+excluded = ("tts", "image", "audio", "live", "embedding", "aqa", "imagen", "veo", "lite", "computer-use", "robotics")
+text_models = [
+    m["name"] for m in models
+    if "generateContent" in m.get("supportedGenerationMethods", [])
+    and not any(x in m["name"].lower() for x in excluded)
+]
+
 chosen_model = next(
-    (m["name"] for m in models if "generateContent" in m.get("supportedGenerationMethods", []) and "flash" in m["name"].lower() and "lite" not in m["name"].lower()),
-    next((m["name"] for m in models if "generateContent" in m.get("supportedGenerationMethods", [])), None)
+    (name for name in text_models if "flash" in name.lower()),
+    text_models[0] if text_models else None
 )
 print(f"Nutze Gemini-Modell: {chosen_model}")
 
