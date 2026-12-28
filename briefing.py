@@ -211,15 +211,16 @@ for model_name in preferred_models[:4]:
 if not briefing_text:
     raise RuntimeError(f"Alle Gemini-Modelle fehlgeschlagen. Letzter Fehler: {last_error}")
 
-# 7. An Telegram senden (mit Auto-Retry + Markdown-Fallback)
+# 7. An Telegram senden (mit HTML/Markdown Auto-Erkennung + Auto-Retry)
 tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
 tg_sent = False
 
 for attempt in range(1, 4):
     try:
+        mode = "HTML" if ("<b>" in briefing_text or "<i>" in briefing_text) else "Markdown"
         tg_resp = requests.post(
             tg_url,
-            json={"chat_id": tg_chat_id, "text": briefing_text, "parse_mode": "Markdown"},
+            json={"chat_id": tg_chat_id, "text": briefing_text, "parse_mode": mode},
             timeout=30,
         )
         if not tg_resp.ok:
