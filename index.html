@@ -88,11 +88,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
-      padding: 2px 2px;
+      margin-bottom: 12px;
+      padding: 2px;
     }
-    .top-title { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
-    .top-date { font-size: 0.8rem; color: var(--muted); }
+    .top-title { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; }
     .lock-btn {
       background: var(--card);
       border: 1px solid var(--border);
@@ -102,6 +101,181 @@
       font-size: 0.78rem;
       cursor: pointer;
     }
+
+    /* Tages-Navigation */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 6px;
+      margin-bottom: 12px;
+    }
+    .nav-arrow {
+      width: 34px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.2rem;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-arrow:active { background: rgba(255,255,255,0.08); }
+    .nav-days {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr;
+      gap: 4px;
+      align-items: center;
+    }
+    .day-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 4px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .day-pill.center {
+      background: rgba(115, 103, 240, 0.22);
+      border: 1px solid rgba(115, 103, 240, 0.4);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .cal-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--subcard);
+      color: #e2e8f0;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cal-btn.active { border-color: var(--indigo); background: rgba(115, 103, 240, 0.22); }
+
+    /* Mini-Kalender */
+    .cal-popover {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    }
+    .cal-popover.open { display: block; }
+    .cal-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cal-select {
+      flex: 1;
+      background: var(--subcard);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .cal-cell {
+      position: relative;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .cal-cell.empty { cursor: default; }
+    .cal-cell.selected { background: var(--indigo); color: #fff; }
+    .cal-cell.has-data::after {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.75);
+      position: absolute;
+      bottom: 4px;
+    }
+    .cal-cell.selected.has-data::after { background: #fff; }
+
+    /* Modus-Umschalter (nur sichtbar bei Wochen-/Monatsbericht) */
+    .mode-bar {
+      display: none;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 14px;
+    }
+    .mode-bar.visible { display: flex; }
+    .mode-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--purple); color: #fff; }
+
+    /* Leerzustand für Tage ohne Messung */
+    .empty-day {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .empty-day h3 { color: var(--text); font-size: 1rem; margin-bottom: 6px; }
 
     /* Hero Ring Card */
     .hero-card {
@@ -114,12 +288,7 @@
       gap: 18px;
       margin-bottom: 16px;
     }
-    .ring-wrap {
-      position: relative;
-      width: 112px;
-      height: 112px;
-      flex-shrink: 0;
-    }
+    .ring-wrap { position: relative; width: 112px; height: 112px; flex-shrink: 0; }
     .ring-wrap svg { transform: rotate(-90deg); width: 112px; height: 112px; }
     .ring-center {
       position: absolute;
@@ -170,10 +339,7 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .tab-btn.active {
-      background: var(--indigo);
-      color: #fff;
-    }
+    .tab-btn.active { background: var(--indigo); color: #fff; }
 
     /* Sections */
     .section-block { margin-bottom: 22px; }
@@ -185,13 +351,7 @@
       margin-bottom: 12px;
       padding: 0 2px;
     }
-    .sec-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
+    .sec-title { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 700; }
     .sec-icon {
       width: 30px;
       height: 30px;
@@ -253,113 +413,38 @@
 
     .deep-head { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 8px; }
     .deep-head span:last-child { color: var(--cyan); font-weight: 600; }
-    .deep-track {
-      position: relative;
-      height: 10px;
-      background: rgba(255,255,255,0.08);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .deep-opt {
-      position: absolute;
-      left: 37.5%;
-      width: 25%;
-      top: 0;
-      bottom: 0;
-      background: rgba(45, 212, 191, 0.22);
-    }
-    .deep-fill {
-      position: relative;
-      height: 100%;
-      background: linear-gradient(90deg, var(--indigo), var(--cyan), var(--teal));
-      border-radius: 999px;
-      transition: width 0.5s ease;
-    }
-    .deep-scale {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-top: 6px;
-      margin-bottom: 14px;
-    }
+    .deep-track { position: relative; height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+    .deep-opt { position: absolute; left: 37.5%; width: 25%; top: 0; bottom: 0; background: rgba(45, 212, 191, 0.22); }
+    .deep-fill { position: relative; height: 100%; background: linear-gradient(90deg, var(--indigo), var(--cyan), var(--teal)); border-radius: 999px; transition: width 0.5s ease; }
+    .deep-scale { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-top: 6px; margin-bottom: 14px; }
     .deep-scale .opt-lbl { color: var(--teal); }
 
     .sub-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .sub-lbl { font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; }
     .sub-val { font-size: 1rem; font-weight: 700; }
     .sub-hint { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
-    .warn-badge {
-      background: rgba(245, 158, 11, 0.2);
-      color: #fbbf24;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 600;
-    }
-    .ok-badge {
-      background: rgba(45, 212, 191, 0.1);
-      border: 1px solid rgba(45, 212, 191, 0.3);
-      color: var(--teal);
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-align: center;
-    }
+    .warn-badge { background: rgba(245, 158, 11, 0.2); color: #fbbf24; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+    .ok-badge { background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.3); color: var(--teal); padding: 7px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-align: center; }
 
     /* 2x2 Grids */
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
-    .kpi-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 16px;
-    }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
     .kpi-lbl { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
     .kpi-num { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
     .kpi-unit { font-size: 0.88rem; font-weight: 500; color: var(--muted); margin-left: 2px; }
     .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
     .kpi-sub.good { color: var(--teal); }
-    .trend-pill {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 3px 9px;
-      border-radius: 8px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      background: rgba(255,255,255,0.07);
-      color: var(--muted);
-    }
+    .trend-pill { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 600; background: rgba(255,255,255,0.07); color: var(--muted); }
     .trend-pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
     .trend-pill.info { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
-    .trend-pill.good { background: rgba(52, 211, 153, 0.16); color: var(--green); }
 
     /* Chart Card */
     .chart-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
     .chart-title { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: #e2e8f0; }
     .chart-pills { display: flex; gap: 4px; background: var(--subcard); padding: 4px; border-radius: 999px; }
-    .c-pill {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .c-pill { background: transparent; border: none; color: var(--muted); padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
     .c-pill.active { background: var(--purple); color: #fff; }
-    .point-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--subcard);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-      font-size: 0.86rem;
-    }
+    .point-bar { display: flex; justify-content: space-between; align-items: center; background: var(--subcard); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.86rem; }
     .point-bar span:first-child { color: var(--muted); }
     .point-bar span:last-child { color: #c084fc; font-weight: 700; }
     .chart-hint { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
@@ -368,14 +453,7 @@
     .goal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .goal-title { font-size: 0.96rem; font-weight: 700; }
     .goal-sub { font-size: 0.78rem; color: var(--muted); }
-    .goal-pill {
-      background: rgba(115, 103, 240, 0.22);
-      color: #c4b5fd;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
+    .goal-pill { background: rgba(115, 103, 240, 0.22); color: #c4b5fd; padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
     .goal-track { height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
     .goal-fill { height: 100%; background: linear-gradient(90deg, var(--indigo), var(--amber), var(--green)); border-radius: 999px; transition: width 0.5s ease; }
     .goal-foot { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
@@ -383,28 +461,11 @@
     .goal-foot .target { color: var(--green); font-weight: 700; }
 
     /* Compact Coach Card */
-    .coach-card {
-      background: linear-gradient(145deg, rgba(245, 158, 11, 0.1), var(--card) 55%);
-      border: 1px solid rgba(245, 158, 11, 0.25);
-      border-radius: 20px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
+    .coach-card { background: linear-gradient(145deg, rgba(245, 158, 11, 0.1), var(--card) 55%); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
     .coach-lbl { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 6px; }
     .coach-txt { font-size: 0.9rem; color: #e2e8f0; line-height: 1.5; }
 
-    .check-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 13px 15px;
-      margin-bottom: 8px;
-      cursor: pointer;
-      font-size: 0.88rem;
-    }
+    .check-item { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 15px; margin-bottom: 8px; cursor: pointer; font-size: 0.88rem; }
     .check-item input { accent-color: var(--green); width: 18px; height: 18px; flex-shrink: 0; }
     .check-item.done span { text-decoration: line-through; color: var(--muted); }
 
@@ -433,222 +494,260 @@
     <!-- DASHBOARD -->
     <div id="app" style="display:none;">
       <div class="top-bar">
-        <div>
-          <div class="top-title">Morgen-Briefing Dashboard</div>
-          <div class="top-date" id="date-label">Stand: –</div>
-        </div>
+        <div class="top-title">Morgen-Briefing Dashboard</div>
         <button class="lock-btn" onclick="lockDashboard()">🔒 Sperren</button>
       </div>
 
-      <!-- HERO: SLEEP SCORE / TAGES-REGENERATION -->
-      <div class="hero-card">
-        <div class="ring-wrap">
-          <svg viewBox="0 0 112 112">
-            <defs>
-              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#7367f0" />
-                <stop offset="55%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#2dd4bf" />
-              </linearGradient>
-            </defs>
-            <circle cx="56" cy="56" r="46" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
-            <circle id="ring-progress" cx="56" cy="56" r="46" fill="none" stroke="url(#scoreGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" style="transition: stroke-dashoffset 0.8s ease;" />
-          </svg>
-          <div class="ring-center">
-            <div class="ring-val" id="hero-score">–</div>
-            <div class="ring-max">/ 100</div>
-          </div>
+      <!-- TAGES-NAVIGATION -->
+      <div class="date-nav">
+        <button class="nav-arrow" onclick="shiftDate(-1)" aria-label="Tag zurück">‹</button>
+        <div class="nav-days">
+          <button class="day-pill" id="nav-prev" onclick="shiftDate(-1)">–</button>
+          <button class="day-pill center" id="nav-curr" onclick="toggleCalendar()">–</button>
+          <button class="day-pill" id="nav-next" onclick="shiftDate(1)">–</button>
         </div>
-        <div class="hero-info">
-          <div class="hero-pill" id="hero-badge">Sleep Score</div>
-          <h2 id="hero-title">Tages-Regeneration</h2>
-          <p id="hero-text">–</p>
-        </div>
+        <button class="nav-arrow" onclick="shiftDate(1)" aria-label="Tag vor">›</button>
+        <button class="cal-btn" id="cal-toggle" onclick="toggleCalendar()" aria-label="Kalender">📅</button>
       </div>
 
-      <!-- 4 TABS -->
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('all', this)">Alle</button>
-        <button class="tab-btn" onclick="switchTab('sleep', this)">Schlaf</button>
-        <button class="tab-btn" onclick="switchTab('body', this)">Körper</button>
-        <button class="tab-btn" onclick="switchTab('coach', this)">Coach</button>
+      <!-- MINI-KALENDER -->
+      <div class="cal-popover" id="cal-popover">
+        <div class="cal-controls">
+          <select id="cal-month" class="cal-select" onchange="renderCalendarGrid()"></select>
+          <select id="cal-year" class="cal-select" onchange="renderCalendarGrid()"></select>
+        </div>
+        <div class="cal-weekdays">
+          <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
       </div>
 
-      <!-- SEKTION 1: SCHLAF-CHECK -->
-      <div id="sec-sleep" class="section-block">
-        <div class="sec-head">
-          <div class="sec-title"><span class="sec-icon icon-sleep">☾</span> Schlaf-Check</div>
-          <div class="sec-meta">Sleep as Android</div>
+      <!-- WOCHEN-/MONATS-UMSCHALTER (nur sichtbar wenn vorhanden) -->
+      <div class="mode-bar" id="mode-bar"></div>
+
+      <!-- LEERZUSTAND -->
+      <div class="empty-day" id="empty-day">
+        <h3>Kein Briefing für diesen Tag</h3>
+        <p id="empty-day-txt">Wähle einen markierten Tag im Kalender oder blättere mit den Pfeilen.</p>
+      </div>
+
+      <!-- HAUPTINHALT -->
+      <div id="dashboard-content">
+        <!-- HERO: SLEEP SCORE -->
+        <div class="hero-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 112 112">
+              <defs>
+                <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#7367f0" />
+                  <stop offset="55%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#2dd4bf" />
+                </linearGradient>
+              </defs>
+              <circle cx="56" cy="56" r="46" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
+              <circle id="ring-progress" cx="56" cy="56" r="46" fill="none" stroke="url(#scoreGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" style="transition: stroke-dashoffset 0.8s ease;" />
+            </svg>
+            <div class="ring-center">
+              <div class="ring-val" id="hero-score">–</div>
+              <div class="ring-max">/ 100</div>
+            </div>
+          </div>
+          <div class="hero-info">
+            <div class="hero-pill" id="hero-badge">Sleep Score</div>
+            <h2 id="hero-title">Tages-Regeneration</h2>
+            <p id="hero-text">–</p>
+          </div>
         </div>
-        <div class="card">
-          <div class="sleep-top">
-            <div>
-              <div class="sub-lbl">Schlafdauer</div>
-              <div class="sleep-big" id="s-duration">–</div>
-              <div class="sleep-range" id="s-range">–</div>
-            </div>
-            <div style="text-align:right;">
-              <div class="sub-lbl">Qualität</div>
-              <div class="rating-pill" id="s-rating">–</div>
-            </div>
-          </div>
 
-          <div class="deep-head">
-            <span>Tiefschlaf</span>
-            <span id="s-deep-lbl">–</span>
-          </div>
-          <div class="deep-track">
-            <div class="deep-opt"></div>
-            <div class="deep-fill" id="s-deep-bar" style="width: 0%;"></div>
-          </div>
-          <div class="deep-scale">
-            <span>0 %</span>
-            <span class="opt-lbl">Optimal: 15–25 %</span>
-            <span>40 %</span>
-          </div>
+        <!-- 4 TABS -->
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('all', this)">Alle</button>
+          <button class="tab-btn" onclick="switchTab('sleep', this)">Schlaf</button>
+          <button class="tab-btn" onclick="switchTab('body', this)">Körper</button>
+          <button class="tab-btn" onclick="switchTab('coach', this)">Coach</button>
+        </div>
 
-          <div class="subcard">
-            <div class="sub-lbl">Unterbrechungen</div>
-            <div class="sub-val" id="s-awake">–</div>
-            <div class="sub-hint" id="s-awake-hint">–</div>
+        <!-- SEKTION 1: SCHLAF-CHECK -->
+        <div id="sec-sleep" class="section-block">
+          <div class="sec-head">
+            <div class="sec-title"><span class="sec-icon icon-sleep">☾</span> Schlaf-Check</div>
+            <div class="sec-meta">Sleep as Android</div>
           </div>
-
-          <div class="subcard warn">
-            <div class="sub-row">
+          <div class="card">
+            <div class="sleep-top">
               <div>
-                <div class="sub-lbl">Schnarchen</div>
-                <div class="sub-val" id="s-snore">–</div>
-                <div class="sub-hint" id="s-snore-hint">–</div>
+                <div class="sub-lbl">Schlafdauer</div>
+                <div class="sleep-big" id="s-duration">–</div>
+                <div class="sleep-range" id="s-range">–</div>
               </div>
-              <div class="warn-badge" id="s-snore-badge">Hinweis</div>
+              <div style="text-align:right;">
+                <div class="sub-lbl">Qualität</div>
+                <div class="rating-pill" id="s-rating">–</div>
+              </div>
+            </div>
+
+            <div class="deep-head">
+              <span>Tiefschlaf</span>
+              <span id="s-deep-lbl">–</span>
+            </div>
+            <div class="deep-track">
+              <div class="deep-opt"></div>
+              <div class="deep-fill" id="s-deep-bar" style="width: 0%;"></div>
+            </div>
+            <div class="deep-scale">
+              <span>0 %</span>
+              <span class="opt-lbl">Optimal: 15–25 %</span>
+              <span>40 %</span>
+            </div>
+
+            <div class="subcard">
+              <div class="sub-lbl">Unterbrechungen</div>
+              <div class="sub-val" id="s-awake">–</div>
+              <div class="sub-hint" id="s-awake-hint">–</div>
+            </div>
+
+            <div class="subcard warn">
+              <div class="sub-row">
+                <div>
+                  <div class="sub-lbl">Schnarchen</div>
+                  <div class="sub-val" id="s-snore">–</div>
+                  <div class="sub-hint" id="s-snore-hint">–</div>
+                </div>
+                <div class="warn-badge">Hinweis</div>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <div class="sub-row">
+                <div>
+                  <div class="sub-lbl">Atmung &amp; Events</div>
+                  <div class="sub-val" id="s-events">–</div>
+                </div>
+                <div class="ok-badge" id="s-events-badge">–</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKTION 2: VITALWERTE -->
+        <div id="sec-vital" class="section-block">
+          <div class="sec-head">
+            <div class="sec-title"><span class="sec-icon icon-vital">∿</span> Vitalwerte</div>
+            <div class="sec-pill" id="g-status">Garmin / Intervals</div>
+          </div>
+          <div class="grid-2">
+            <div class="kpi-card">
+              <div class="kpi-lbl">Ruhepuls</div>
+              <div class="kpi-num" id="g-rhr">–</div>
+              <div class="kpi-sub">Garmin / Intervals</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">HFV / HRV</div>
+              <div class="kpi-num" id="g-hrv">–</div>
+              <div class="kpi-sub good" id="g-hrv-note">–</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">SpO₂ (Nacht)</div>
+              <div class="kpi-num" id="g-spo2">–</div>
+              <div class="kpi-sub">Normalbereich</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Garmin Score</div>
+              <div class="kpi-num" id="g-score">–</div>
+              <div class="kpi-sub" id="g-score-note">–</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKTION 3: KÖRPER & FORM -->
+        <div id="sec-body" class="section-block">
+          <div class="sec-head">
+            <div class="sec-title"><span class="sec-icon icon-body">⚖</span> Körper &amp; Form</div>
+            <div class="sec-meta" id="b-date">openScale</div>
+          </div>
+          <div class="grid-2">
+            <div class="kpi-card">
+              <div class="kpi-lbl">Gewicht</div>
+              <div class="kpi-num" id="b-weight">–</div>
+              <div class="trend-pill warn" id="b-weight-tr">–</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Körperfett (KFA)</div>
+              <div class="kpi-num" id="b-kfa">–</div>
+              <div class="trend-pill warn" id="b-kfa-tr">–</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Muskelmasse</div>
+              <div class="kpi-num" id="b-muscle">–</div>
+              <div class="trend-pill" id="b-muscle-tr">–</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Körperwasser</div>
+              <div class="kpi-num" id="b-water">–</div>
+              <div class="trend-pill info" id="b-water-tr">Hydriert</div>
             </div>
           </div>
 
-          <div class="subcard">
-            <div class="sub-row">
+          <div class="card">
+            <div class="chart-top">
+              <div class="chart-title">VERLAUF (30 TAGE)</div>
+              <div class="chart-pills">
+                <button class="c-pill active" onclick="renderChart('weight', this)">Gewicht</button>
+                <button class="c-pill" onclick="renderChart('body_fat', this)">KFA</button>
+                <button class="c-pill" onclick="renderChart('muscle', this)">Muskeln</button>
+              </div>
+            </div>
+            <div class="point-bar">
+              <span id="pt-date">–</span>
+              <span id="pt-val">–</span>
+            </div>
+            <canvas id="trendChart" height="190"></canvas>
+            <div class="chart-hint">Tippe auf einen Messpunkt für exakte Werte</div>
+          </div>
+
+          <div class="card">
+            <div class="goal-top">
               <div>
-                <div class="sub-lbl">Atmung &amp; Events</div>
-                <div class="sub-val" id="s-events">–</div>
+                <div class="goal-title">Ziel April 2027</div>
+                <div class="goal-sub">Fettabbau bei Muskelerhalt</div>
               </div>
-              <div class="ok-badge" id="s-events-badge">–</div>
+              <div class="goal-pill" id="goal-left">Noch – kg</div>
+            </div>
+            <div class="goal-track">
+              <div class="goal-fill" id="goal-fill" style="width: 0%;"></div>
+            </div>
+            <div class="goal-foot">
+              <span>Aktuell: <b id="goal-curr">–</b></span>
+              <span class="target">Ziel: 75,0 kg</span>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- SEKTION 2: VITALWERTE (GARMIN) -->
-      <div id="sec-vital" class="section-block">
-        <div class="sec-head">
-          <div class="sec-title"><span class="sec-icon icon-vital">∿</span> Vitalwerte</div>
-          <div class="sec-pill" id="g-status">Garmin / Intervals</div>
+        <!-- SEKTION 4: KI-COACH & FOKUS -->
+        <div id="sec-coach" class="section-block">
+          <div class="sec-head">
+            <div class="sec-title"><span class="sec-icon icon-coach">☆</span> KI-Coach &amp; Fokus</div>
+            <div class="sec-meta" id="check-counter">0 / 0 erledigt</div>
+          </div>
+          <div class="coach-card">
+            <div class="coach-lbl">EINORDNUNG FÜR HEUTE</div>
+            <div class="coach-txt" id="coach-text">–</div>
+          </div>
+          <div id="checklist-wrap"></div>
         </div>
-        <div class="grid-2">
-          <div class="kpi-card">
-            <div class="kpi-lbl">Ruhepuls</div>
-            <div class="kpi-num" id="g-rhr">–</div>
-            <div class="kpi-sub">Garmin / Intervals</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-lbl">HFV / HRV</div>
-            <div class="kpi-num" id="g-hrv">–</div>
-            <div class="kpi-sub good" id="g-hrv-note">–</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-lbl">SpO₂ (Nacht)</div>
-            <div class="kpi-num" id="g-spo2">–</div>
-            <div class="kpi-sub">Normalbereich</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-lbl">Garmin Score</div>
-            <div class="kpi-num" id="g-score">–</div>
-            <div class="kpi-sub" id="g-score-note">–</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- SEKTION 3: KÖRPER & FORM (OPENSCALE) -->
-      <div id="sec-body" class="section-block">
-        <div class="sec-head">
-          <div class="sec-title"><span class="sec-icon icon-body">⚖</span> Körper &amp; Form</div>
-          <div class="sec-meta" id="b-date">openScale</div>
-        </div>
-        <div class="grid-2">
-          <div class="kpi-card">
-            <div class="kpi-lbl">Gewicht</div>
-            <div class="kpi-num" id="b-weight">–</div>
-            <div class="trend-pill warn" id="b-weight-tr">–</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-lbl">Körperfett (KFA)</div>
-            <div class="kpi-num" id="b-kfa">–</div>
-            <div class="trend-pill warn" id="b-kfa-tr">–</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-lbl">Muskelmasse</div>
-            <div class="kpi-num" id="b-muscle">–</div>
-            <div class="trend-pill" id="b-muscle-tr">–</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-lbl">Körperwasser</div>
-            <div class="kpi-num" id="b-water">–</div>
-            <div class="trend-pill info" id="b-water-tr">Hydriert</div>
-          </div>
-        </div>
-
-        <!-- VERLAUF CHART -->
-        <div class="card">
-          <div class="chart-top">
-            <div class="chart-title">VERLAUF (30 TAGE)</div>
-            <div class="chart-pills">
-              <button class="c-pill active" onclick="renderChart('weight', this)">Gewicht</button>
-              <button class="c-pill" onclick="renderChart('body_fat', this)">KFA</button>
-              <button class="c-pill" onclick="renderChart('muscle', this)">Muskeln</button>
-            </div>
-          </div>
-          <div class="point-bar">
-            <span id="pt-date">–</span>
-            <span id="pt-val">–</span>
-          </div>
-          <canvas id="trendChart" height="190"></canvas>
-          <div class="chart-hint">Tippe auf einen Messpunkt für exakte Werte</div>
-        </div>
-
-        <!-- ZIEL APRIL 2027 -->
-        <div class="card">
-          <div class="goal-top">
-            <div>
-              <div class="goal-title">Ziel April 2027</div>
-              <div class="goal-sub">Fettabbau bei Muskelerhalt</div>
-            </div>
-            <div class="goal-pill" id="goal-left">Noch – kg</div>
-          </div>
-          <div class="goal-track">
-            <div class="goal-fill" id="goal-fill" style="width: 0%;"></div>
-          </div>
-          <div class="goal-foot">
-            <span>Aktuell: <b id="goal-curr">–</b></span>
-            <span class="target">Ziel: 75,0 kg</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- SEKTION 4: KI-COACH & FOKUS (KOMPAKT GANZ UNTEN) -->
-      <div id="sec-coach" class="section-block">
-        <div class="sec-head">
-          <div class="sec-title"><span class="sec-icon icon-coach">☆</span> KI-Coach &amp; Fokus</div>
-          <div class="sec-meta" id="check-counter">0 / 0 erledigt</div>
-        </div>
-        <div class="coach-card">
-          <div class="coach-lbl">EINORDNUNG FÜR HEUTE</div>
-          <div class="coach-txt" id="coach-text">–</div>
-        </div>
-        <div id="checklist-wrap"></div>
       </div>
     </div>
   </div>
 
   <script>
+    const WEEKDAYS_FULL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+    const WEEKDAYS_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
     let rawPayload = null;
+    let storeEntries = {};
+    let selectedIso = null;
+    let currentMode = 'daily';
     let dashboardData = null;
     let chartInstance = null;
 
@@ -682,6 +781,131 @@
       location.reload();
     }
 
+    function parseIso(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toIso(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftDate(delta) {
+      const dt = parseIso(selectedIso);
+      dt.setDate(dt.getDate() + delta);
+      selectDate(toIso(dt));
+    }
+
+    function updateDateNav() {
+      const curr = parseIso(selectedIso);
+      const prev = new Date(curr); prev.setDate(prev.getDate() - 1);
+      const next = new Date(curr); next.setDate(next.getDate() + 1);
+
+      document.getElementById('nav-prev').textContent = `${WEEKDAYS_SHORT[prev.getDay()]} ${prev.getDate()}.`;
+      document.getElementById('nav-curr').textContent = `${WEEKDAYS_FULL[curr.getDay()]}, ${String(curr.getDate()).padStart(2,'0')}.${String(curr.getMonth()+1).padStart(2,'0')}.`;
+      document.getElementById('nav-next').textContent = `${WEEKDAYS_SHORT[next.getDay()]} ${next.getDate()}.`;
+    }
+
+    function initCalendarControls() {
+      const mSel = document.getElementById('cal-month');
+      const ySel = document.getElementById('cal-year');
+      mSel.innerHTML = MONTHS_DE.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+      const currY = new Date().getFullYear();
+      let years = [];
+      for (let y = currY - 1; y <= currY + 2; y++) years.push(y);
+      ySel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+    }
+
+    function toggleCalendar() {
+      const pop = document.getElementById('cal-popover');
+      const btn = document.getElementById('cal-toggle');
+      const isOpen = pop.classList.toggle('open');
+      btn.classList.toggle('active', isOpen);
+      if (isOpen) {
+        const dt = parseIso(selectedIso);
+        document.getElementById('cal-month').value = dt.getMonth();
+        document.getElementById('cal-year').value = dt.getFullYear();
+        renderCalendarGrid();
+      }
+    }
+
+    function renderCalendarGrid() {
+      const month = Number(document.getElementById('cal-month').value);
+      const year = Number(document.getElementById('cal-year').value);
+      const first = new Date(year, month, 1);
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const startOffset = (first.getDay() + 6) % 7;
+
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < startOffset; i++) {
+        const emp = document.createElement('div');
+        emp.className = 'cal-cell empty';
+        grid.appendChild(emp);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const cell = document.createElement('button');
+        cell.className = 'cal-cell';
+        if (storeEntries[iso]) cell.classList.add('has-data');
+        if (iso === selectedIso) cell.classList.add('selected');
+        cell.textContent = d;
+        cell.onclick = () => {
+          selectDate(iso);
+          document.getElementById('cal-popover').classList.remove('open');
+          document.getElementById('cal-toggle').classList.remove('active');
+        };
+        grid.appendChild(cell);
+      }
+    }
+
+    function selectDate(iso) {
+      selectedIso = iso;
+      updateDateNav();
+      const entry = storeEntries[iso];
+      const modeBar = document.getElementById('mode-bar');
+
+      if (!entry) {
+        modeBar.classList.remove('visible');
+        document.getElementById('dashboard-content').style.display = 'none';
+        document.getElementById('empty-day').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('empty-day').style.display = 'none';
+      document.getElementById('dashboard-content').style.display = 'block';
+
+      const modes = [];
+      if (entry.daily) modes.push({ key: 'daily', label: 'Tagesbericht' });
+      if (entry.weekly) modes.push({ key: 'weekly', label: '📊 Wochenbericht' });
+      if (entry.monthly) modes.push({ key: 'monthly', label: '📆 Monatsrückblick' });
+
+      if (modes.length > 1) {
+        currentMode = entry.monthly ? 'monthly' : (entry.weekly ? 'weekly' : 'daily');
+        modeBar.innerHTML = modes.map(m =>
+          `<button class="mode-btn ${m.key === currentMode ? 'active' : ''}" onclick="setMode('${m.key}', this)">${m.label}</button>`
+        ).join('');
+        modeBar.classList.add('visible');
+      } else {
+        currentMode = 'daily';
+        modeBar.classList.remove('visible');
+      }
+
+      renderDashboard(entry[currentMode] || entry.daily);
+    }
+
+    function setMode(mode, btn) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderDashboard(storeEntries[selectedIso][mode]);
+    }
+
     function switchTab(tab, btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -696,9 +920,9 @@
       });
     }
 
-    function renderChecklist(items, dateStr) {
+    function renderChecklist(items, keySuffix) {
       const wrap = document.getElementById('checklist-wrap');
-      const key = 'checks_' + dateStr;
+      const key = 'checks_' + keySuffix;
       const saved = JSON.parse(localStorage.getItem(key) || '{}');
       const list = items || [];
 
@@ -728,6 +952,8 @@
       if (btn) {
         document.querySelectorAll('.c-pill').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
+      } else {
+        document.querySelectorAll('.c-pill').forEach((b, i) => b.classList.toggle('active', i === 0));
       }
       const hist = (dashboardData.openscale_history || []).slice().reverse();
       const filtered = hist.filter(d => d[metric] !== undefined && d[metric] !== null);
@@ -790,20 +1016,16 @@
       });
     }
 
-    function renderApp(d) {
+    function renderDashboard(d) {
       dashboardData = d;
-      document.getElementById('date-label').textContent = 'Stand: ' + (d.date || 'Heute');
-
-      // Hero Ring
       const score = Number(d.hero?.score) || 0;
       document.getElementById('hero-score').textContent = score || '–';
       document.getElementById('hero-badge').textContent = d.hero?.badge || 'Sleep Score';
       document.getElementById('hero-title').textContent = d.hero?.title || 'Tages-Regeneration';
       document.getElementById('hero-text').textContent = d.hero?.summary || '–';
       const offset = 289 - (289 * Math.max(0, Math.min(100, score)) / 100);
-      setTimeout(() => { document.getElementById('ring-progress').style.strokeDashoffset = offset; }, 80);
+      setTimeout(() => { document.getElementById('ring-progress').style.strokeDashoffset = offset; }, 60);
 
-      // Schlaf-Check
       const s = d.sleep || {};
       document.getElementById('s-duration').textContent = s.duration || '–';
       document.getElementById('s-range').textContent = s.time_range || '–';
@@ -818,7 +1040,6 @@
       document.getElementById('s-events').textContent = s.breathing_events || '–';
       document.getElementById('s-events-badge').textContent = s.events_badge || 'Unbedenklich';
 
-      // Vitalwerte (Garmin)
       const g = d.garmin || {};
       document.getElementById('g-status').textContent = g.status_pill || 'Garmin / Intervals';
       document.getElementById('g-rhr').innerHTML = g.resting_hr ? `${g.resting_hr}<span class="kpi-unit">bpm</span>` : '–';
@@ -828,7 +1049,6 @@
       document.getElementById('g-score').innerHTML = g.sleep_score ? `${g.sleep_score}<span class="kpi-unit">/ 100</span>` : '–';
       document.getElementById('g-score-note').textContent = g.score_note || 'Garmin Sleep Score';
 
-      // Körper & Form
       const b = d.body || {};
       const latest = (d.openscale_history && d.openscale_history[0]) || {};
       const w = latest.weight ?? b.weight;
@@ -846,7 +1066,6 @@
       document.getElementById('b-water').innerHTML = wat ? `${String(wat).replace('.', ',')}<span class="kpi-unit">%</span>` : '–';
       document.getElementById('b-water-tr').textContent = b.water_note || 'Hydriert';
 
-      // Ziel April 2027
       if (w) {
         const startW = 88.0, targetW = 75.0;
         const left = Math.max(0, w - targetW).toFixed(1).replace('.', ',');
@@ -856,14 +1075,26 @@
         document.getElementById('goal-fill').style.width = pct + '%';
       }
 
-      // Kompakter Coach & Checkliste
       document.getElementById('coach-text').textContent = d.coach?.summary || '–';
-      renderChecklist(d.coach?.checklist || [], d.date || 'today');
+      renderChecklist(d.coach?.checklist || [], `${selectedIso}_${currentMode}`);
+      renderChart('weight');
+    }
 
+    function bootApp(decrypted) {
+      if (decrypted.entries) {
+        storeEntries = decrypted.entries;
+        selectedIso = decrypted.latest_date || toIso(new Date());
+      } else {
+        const parts = (decrypted.date || '').split('.');
+        const iso = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : toIso(new Date());
+        storeEntries = { [iso]: { daily: decrypted } };
+        selectedIso = iso;
+      }
+      initCalendarControls();
       document.getElementById('loading').style.display = 'none';
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app').style.display = 'block';
-      renderChart('weight');
+      selectDate(selectedIso);
     }
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -874,7 +1105,7 @@
       try {
         const data = await decryptPayload(rawPayload, pw);
         if (document.getElementById('remember-pw').checked) localStorage.setItem('dashboard_pw', pw);
-        renderApp(data);
+        bootApp(data);
       } catch {
         errEl.textContent = '❌ Falsches Passwort – bitte nochmal versuchen.';
       }
@@ -885,10 +1116,10 @@
         const res = await fetch('data.json?v=' + Date.now());
         if (!res.ok) throw new Error();
         rawPayload = await res.json();
-        if (!rawPayload.encrypted) { renderApp(rawPayload); return; }
+        if (!rawPayload.encrypted) { bootApp(rawPayload); return; }
         const savedPw = localStorage.getItem('dashboard_pw');
         if (savedPw) {
-          try { renderApp(await decryptPayload(rawPayload, savedPw)); return; }
+          try { bootApp(await decryptPayload(rawPayload, savedPw)); return; }
           catch { localStorage.removeItem('dashboard_pw'); }
         }
         document.getElementById('loading').style.display = 'none';
